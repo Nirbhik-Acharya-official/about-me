@@ -1,5 +1,18 @@
 const account = "Nirbhik-Acharya-official";
 const repositoryList = document.querySelector("#repository-list");
+const repositoryChapters = document.querySelector("#repository-chapters");
+const chapterTemplate = document.querySelector("#repository-chapter-template");
+const projectArt = new Map([
+  ["about-me", "portfolio"],
+  ["openclicky-custom", "pointer"],
+  ["flipper-one-mac-demo", "machine"],
+]);
+const knownProjects = [...repositoryList.children].map((item) => ({
+  name: item.dataset.repository,
+  title: item.querySelector("h3").textContent,
+  description: item.querySelector("p").textContent,
+}));
+const projectDetails = new Map(knownProjects.map((project) => [project.name, project]));
 const repositoryStatus = document.querySelector("#repository-status");
 const viewsStatus = document.querySelector("#repository-views-status");
 const formatNumber = new Intl.NumberFormat(document.documentElement.lang);
@@ -41,81 +54,104 @@ async function loadViews() {
   return { views: data.views, updated };
 }
 
-function repositoryCard(repository, traffic) {
+function createChapter(repository) {
+  const chapter = chapterTemplate.content.firstElementChild.cloneNode(true);
+  chapter.dataset.repository = repository.name;
+  chapter.id = `repo-${repository.name}`;
+  const heading = chapter.querySelector("h3");
+  heading.id = `${chapter.id}-title`;
+  chapter.setAttribute("aria-labelledby", heading.id);
+
+  const art = projectArt.get(repository.name) || "source";
+  chapter.classList.add(`repo-${art}`);
+  const visual = chapter.querySelector(".repo-visual");
+  visual.append(document.getElementById(`repo-art-${art}`).content.cloneNode(true));
+  if (art === "source") visual.querySelector("span").textContent = repository.language || "Source";
+
+  chapter.querySelector(".button").href = `https://github.com/${account}/${encodeURIComponent(repository.name)}`;
+  return chapter;
+}
+
+function updateChapter(chapter, repository, traffic) {
+  const details = projectDetails.get(repository.name);
+  const summary = chapter.querySelector(".repo-summary");
+  chapter.querySelector("h3").textContent = details?.title || repository.name;
+  summary.textContent = details?.description || repository.description || "";
+  summary.hidden = !summary.textContent;
+
+  const metrics = chapter.querySelector(".repo-metrics");
+  metrics.replaceChildren();
+  const counts = [
+    [repository.stargazers_count, "star"],
+    [traffic?.views[repository.name], "view"],
+  ];
+  for (const [count, label] of counts) {
+    if (!Number.isSafeInteger(count) || count < 0) continue;
+    const metric = document.createElement("span");
+    metric.textContent = `${formatNumber.format(count)} ${label}${count === 1 ? "" : "s"}`;
+    metrics.append(metric);
+  }
+  metrics.hidden = !metrics.childElementCount;
+}
+
+function createIndexEntry(repository) {
   const item = document.createElement("li");
+  item.dataset.repository = repository.name;
   const link = document.createElement("a");
-  link.className = "repo";
-  link.href = `https://github.com/${account}/${encodeURIComponent(repository.name)}`;
-
-  const title = document.createElement("h3");
-  title.textContent = repository.name;
-  link.append(title);
-
-  const description = repository.description || (repository.name === "about-me" ? "The source for this portfolio." : "");
-  if (description) {
-    const summary = document.createElement("p");
-    summary.textContent = description;
-    link.append(summary);
-  }
-
-  const meta = document.createElement("div");
-  meta.className = "repo-meta";
-  const metrics = document.createElement("div");
-  metrics.className = "repo-metrics";
-
-  if (Number.isSafeInteger(repository.stargazers_count) && repository.stargazers_count >= 0) {
-    const count = repository.stargazers_count;
-    const stars = document.createElement("span");
-    stars.textContent = `${formatNumber.format(count)} ${count === 1 ? "star" : "stars"}`;
-    metrics.append(stars);
-  }
-
-  const views = traffic?.views[repository.name];
-  if (Number.isSafeInteger(views) && views >= 0) {
-    const count = document.createElement("span");
-    count.textContent = `${formatNumber.format(views)} ${views === 1 ? "view" : "views"}`;
-    metrics.append(count);
-  }
-
-  const details = [repository.language, repository.fork && "Fork", repository.archived && "Archived"].filter(Boolean);
-  if (details.length) {
-    const labels = document.createElement("div");
-    labels.textContent = details.join(" · ");
-    meta.append(labels);
-  }
-
-  if (metrics.childElementCount) meta.prepend(metrics);
-  if (meta.childElementCount) link.append(meta);
-
+  link.className = "repo-jump";
+  link.href = `#repo-${repository.name}`;
+  link.textContent = projectDetails.get(repository.name)?.title || repository.name;
   item.append(link);
   return item;
 }
 
-function showStatus(message) {
-  repositoryStatus.textContent = message;
-  repositoryStatus.hidden = !message;
+function orderChildren(parent, items) {
+  const retained = new Set(items);
+  for (const child of [...parent.children]) {
+    if (!retained.has(child)) child.remove();
+  }
+  items.forEach((item, index) => {
+    if (parent.children[index] !== item) parent.insertBefore(item, parent.children[index] || null);
+  });
 }
 
 function showRepositories(repositories, traffic) {
-  if (repositoryList.contains(document.activeElement)) {
-    repositoryList.addEventListener("focusout", () => {
-      requestAnimationFrame(() => showRepositories(repositories, traffic));
-    }, { once: true });
-    return;
+  const currentChapters = new Map([...repositoryChapters.children].map((chapter) => [chapter.dataset.repository, chapter]));
+  const currentIndex = new Map([...repositoryList.children]
+    .filter((item) => item.firstElementChild.classList.contains("repo-jump"))
+    .map((item) => [item.dataset.repository, item]));
+  const chapters = [];
+  const indexEntries = [];
+
+  for (const repository of repositories) {
+    const chapter = currentChapters.get(repository.name) || createChapter(repository);
+    updateChapter(chapter, repository, traffic);
+    chapters.push(chapter);
+    indexEntries.push(currentIndex.get(repository.name) || createIndexEntry(repository));
   }
 
-  repositoryList.replaceChildren(...repositories.map((repository) => repositoryCard(repository, traffic)));
-  showStatus(repositories.length ? "" : "No public repositories to show.");
-  if (!repositories.length) return;
-
-  viewsStatus.textContent = traffic
-    ? `GitHub views cover the last 14 days · Updated ${formatUpdate.format(traffic.updated)}`
-    : "GitHub view counts are currently unavailable.";
-  viewsStatus.hidden = false;
+  orderChildren(repositoryChapters, chapters);
+  orderChildren(repositoryList, indexEntries);
+  repositoryList.classList.add("repos-enhanced");
 }
 
-Promise.all([loadRepositories(), loadViews().catch(() => null)])
-  .then(([repositories, traffic]) => showRepositories(repositories, traffic))
-  .catch(() => {
-    showStatus("GitHub couldn’t load live stars. You can still open these projects on GitHub.");
-  });
+showRepositories(knownProjects);
+
+Promise.allSettled([loadRepositories(), loadViews()]).then(([projects, traffic]) => {
+  const repositories = projects.status === "fulfilled" ? projects.value : knownProjects;
+  const snapshot = traffic.status === "fulfilled" ? traffic.value : null;
+  showRepositories(repositories, snapshot);
+
+  if (projects.status === "rejected" || !repositories.length) {
+    repositoryStatus.textContent = repositories.length
+      ? "GitHub couldn’t load live stars. You can still explore the featured projects."
+      : "No public repositories to show.";
+    repositoryStatus.hidden = false;
+  }
+  if (!repositories.length) return;
+
+  viewsStatus.textContent = snapshot
+    ? `GitHub views cover the last 14 days · Updated ${formatUpdate.format(snapshot.updated)}`
+    : "GitHub view counts are currently unavailable.";
+  viewsStatus.hidden = false;
+});

@@ -2,7 +2,6 @@ const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const nativeTimeline = CSS.supports("animation-timeline: view()") && CSS.supports("animation-range: contain");
 
 if (!nativeTimeline && Element.prototype.getAnimations) {
-  const chapters = [...document.querySelectorAll(".chapter")];
   let frame = null;
   let scenes = [];
 
@@ -15,8 +14,10 @@ if (!nativeTimeline && Element.prototype.getAnimations) {
       return Math.max(0, Math.min(1, -bounds.top / travel));
     });
 
-    scenes.forEach(({ animations }, index) => {
-      animations.forEach(({ animation, duration }) => {
+    scenes.forEach((scene, index) => {
+      if (scene.progress === progress[index]) return;
+      scene.progress = progress[index];
+      scene.animations.forEach(({ animation, duration }) => {
         animation.currentTime = progress[index] * duration;
       });
     });
@@ -24,6 +25,19 @@ if (!nativeTimeline && Element.prototype.getAnimations) {
 
   function requestFrame() {
     if (frame === null) frame = requestAnimationFrame(renderScroll);
+  }
+
+  function refreshScenes() {
+    scenes = [...document.querySelectorAll(".chapter")].map((chapter) => ({
+      chapter,
+      animations: [...chapter.querySelectorAll(".stage-motion")].flatMap((element) =>
+        element.getAnimations().map((animation) => ({
+          animation,
+          duration: animation.effect.getComputedTiming().duration,
+        })),
+      ),
+    }));
+    requestFrame();
   }
 
   function applyMotionPreference() {
@@ -36,21 +50,14 @@ if (!nativeTimeline && Element.prototype.getAnimations) {
       return;
     }
 
-    scenes = chapters.map((chapter) => ({
-      chapter,
-      animations: [...chapter.querySelectorAll(".stage-motion")].flatMap((element) =>
-        element.getAnimations().map((animation) => ({
-          animation,
-          duration: animation.effect.getComputedTiming().duration,
-        })),
-      ),
-    }));
-
+    refreshScenes();
     addEventListener("scroll", requestFrame, { passive: true });
     addEventListener("resize", requestFrame);
-    requestFrame();
   }
 
+  new MutationObserver(() => {
+    if (!motionPreference.matches) refreshScenes();
+  }).observe(document.querySelector("#repository-chapters"), { childList: true });
   motionPreference.addEventListener("change", applyMotionPreference);
   applyMotionPreference();
 }

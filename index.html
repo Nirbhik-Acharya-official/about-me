@@ -75,28 +75,56 @@
       <p class="repos-status" id="repository-views-status" hidden></p>
       <p class="repos-status" id="repository-status" role="status" hidden></p>
       <ul class="repos" id="repository-list">
-        <li>
+        <li data-repository="about-me">
           <a class="repo" href="https://github.com/Nirbhik-Acharya-official/about-me">
-            <h3>about-me</h3>
+            <h3>About Me</h3>
             <p>The source for this portfolio.</p>
           </a>
         </li>
-        <li>
-          <a class="repo" href="https://github.com/Nirbhik-Acharya-official/flipper-one-mac-demo">
-            <h3>flipper-one-mac-demo</h3>
-            <p>An Apple Silicon macOS app for exploring Flipper OS locally.</p>
-            <span class="repo-meta">Swift</span>
+        <li data-repository="openclicky-custom">
+          <a class="repo" href="https://github.com/Nirbhik-Acharya-official/openclicky-custom">
+            <h3>OpenClicky Custom</h3>
+            <p>A fork of the open-source Clicky project, an AI assistant that can point to things on your screen.</p>
           </a>
         </li>
-        <li>
-          <a class="repo" href="https://github.com/Nirbhik-Acharya-official/openclicky-custom">
-            <h3>openclicky-custom</h3>
-            <p>A fork of the open-source version of Clicky.</p>
-            <span class="repo-meta">Fork</span>
+        <li data-repository="flipper-one-mac-demo">
+          <a class="repo" href="https://github.com/Nirbhik-Acharya-official/flipper-one-mac-demo">
+            <h3>Flipper One Mac Demo</h3>
+            <p>An Apple Silicon macOS app for exploring Flipper OS locally.</p>
           </a>
         </li>
       </ul>
     </section>
+    <div id="repository-chapters"></div>
+
+    <template id="repository-chapter-template">
+      <article class="chapter repo-chapter">
+        <div class="screen repo-screen">
+          <div class="repo-visual" aria-hidden="true"></div>
+          <div class="screen-copy shell">
+            <h3></h3>
+            <p class="repo-summary"></p>
+            <div class="repo-metrics"></div>
+            <a class="button">View source on GitHub <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </article>
+    </template>
+    <template id="repo-art-portfolio">
+      <div class="folio-sheet folio-back stage-motion"></div>
+      <div class="folio-sheet folio-front stage-motion"><span>NA</span></div>
+    </template>
+    <template id="repo-art-pointer">
+      <div class="target-rings stage-motion"></div>
+      <div class="pointer-sweep stage-motion"><span></span></div>
+    </template>
+    <template id="repo-art-machine">
+      <div class="machine-grid stage-motion"></div>
+      <div class="machine-window stage-motion"><span>Flipper OS</span><small>Linux VM</small></div>
+    </template>
+    <template id="repo-art-source">
+      <div class="source-frame stage-motion"><span></span></div>
+    </template>
 
     <section class="chapter" id="contact" aria-labelledby="contact-title">
       <div class="screen contact">
