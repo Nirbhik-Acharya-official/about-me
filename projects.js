@@ -67,6 +67,11 @@ function createChapter(repository) {
   const visual = chapter.querySelector(".repo-visual");
   visual.append(document.getElementById(`repo-art-${art}`).content.cloneNode(true));
   if (art === "source") visual.querySelector("span").textContent = repository.language || "Source";
+  if (art === "pointer") {
+    visual.removeAttribute("aria-hidden");
+    visual.setAttribute("role", "img");
+    visual.setAttribute("aria-label", "OpenClicky expands from a compact bar into its macOS panel.");
+  }
   if (art === "machine") {
     visual.removeAttribute("aria-hidden");
     visual.setAttribute("role", "img");
@@ -75,7 +80,12 @@ function createChapter(repository) {
     credit.className = "machine-credit";
     credit.href = "https://github.com/flipperdevices/flipperone-mechanics/tree/8d90ad86b3ed2e83e5cf20c538233c9a09dadb8f/CURRENT/B.1";
     credit.textContent = "Flipper Devices enclosure CAD";
-    chapter.querySelector(".screen-copy").append(credit);
+    const demo = document.createElement("button");
+    demo.type = "button";
+    demo.className = "button device-launch";
+    demo.dataset.deviceOpen = "";
+    demo.textContent = "Try the 3D Flipper";
+    chapter.querySelector(".screen-copy").append(demo, credit);
   }
 
   chapter.querySelector(".button").href = `https://github.com/${account}/${encodeURIComponent(repository.name)}`;

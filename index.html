@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles.css">
   <script src="projects.js" defer></script>
   <script src="motion.js" defer></script>
+  <script src="device-launcher.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#about">Skip to content</a>
@@ -115,7 +116,11 @@
       <div class="folio-sheet folio-front stage-motion"><span>NA</span></div>
     </template>
     <template id="repo-art-pointer">
-      <div class="target-rings stage-motion"></div>
+      <div class="clicky-desktop stage-motion"></div>
+      <div class="clicky-capture">
+        <img class="clicky-compact stage-motion" src="assets/openclicky-compact.webp" alt="" width="1280" height="160" loading="lazy">
+        <img class="clicky-open stage-motion" src="assets/openclicky-panel.webp" alt="" width="1500" height="286" loading="lazy">
+      </div>
       <div class="pointer-sweep stage-motion"><span></span></div>
     </template>
     <template id="repo-art-machine">
@@ -143,6 +148,37 @@
       </div>
     </section>
   </main>
+  <dialog class="device-viewer" id="device-viewer" aria-labelledby="device-title" aria-describedby="device-help">
+    <div class="device-header">
+      <div>
+        <h2 id="device-title">Flipper One</h2>
+        <p id="device-help">Drag or use the arrow keys to rotate. Press the D-pad or front keys for a simulated click.</p>
+      </div>
+      <form method="dialog"><button class="device-button" autofocus>Close</button></form>
+    </div>
+    <div class="device-stage">
+      <img src="assets/flipper-closed.webp" width="864" height="864" alt="" loading="lazy">
+      <canvas tabindex="0" aria-label="Flipper One enclosure model"></canvas>
+      <span class="device-marker" aria-hidden="true" hidden></span>
+    </div>
+    <div class="device-actions">
+      <button type="button" class="device-button" data-device-reset>Reset view</button>
+      <button type="button" class="device-button" data-device-mute aria-pressed="false">Mute sound</button>
+      <div class="device-keys" role="group" aria-label="Simulated hardware buttons">
+        <button type="button" class="device-button" data-device-key="up">Up</button>
+        <button type="button" class="device-button" data-device-key="down">Down</button>
+        <button type="button" class="device-button" data-device-key="left">Left</button>
+        <button type="button" class="device-button" data-device-key="right">Right</button>
+        <button type="button" class="device-button" data-device-key="select">Select</button>
+        <button type="button" class="device-button" data-device-key="key-1" aria-label="Front key 1">1</button>
+        <button type="button" class="device-button" data-device-key="key-2" aria-label="Front key 2">2</button>
+        <button type="button" class="device-button" data-device-key="key-3" aria-label="Front key 3">3</button>
+        <button type="button" class="device-button" data-device-key="key-4" aria-label="Front key 4">4</button>
+        <button type="button" class="device-button" data-device-key="key-5" aria-label="Front key 5">5</button>
+      </div>
+      <p class="device-status" role="status"></p>
+    </div>
+  </dialog>
   <footer class="footer shell">
     <span>Nirbhik Acharya</span>
     <a href="#top">Back to top</a>

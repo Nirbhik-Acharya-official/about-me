@@ -169,20 +169,35 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
 .repo-pointer .screen a:focus-visible { outline-color: var(--ink); }
 .repo-pointer .button { background: var(--ink); color: white; }
 .repo-pointer .button:hover, .repo-pointer .button:active { background: #383838; }
-.target-rings {
+.clicky-desktop {
   position: absolute;
-  inset: 14% 12% auto auto;
-  width: clamp(12rem, 38vw, 38rem);
-  aspect-ratio: 1;
-  border: 1px solid #747474;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--ink) 0 1.5px, transparent 2px);
+  inset: 8% 5% 9%;
+  border: 1px solid #ababaa;
+  border-radius: clamp(1rem, 3vw, 2.375rem);
+  background: linear-gradient(#d4d4d0 1px, transparent 1px), linear-gradient(90deg, #d4d4d0 1px, #dededb 1px);
+  background-size: 3rem 3rem;
+  transform: rotate(-4deg) scale(1.02);
 }
-.target-rings::before, .target-rings::after { position: absolute; inset: 16%; border: inherit; border-radius: inherit; content: ""; }
-.target-rings::after { inset: 34%; }
-.pointer-sweep { position: absolute; inset: 0; display: grid; place-items: center; transform: translate(20%, -17%); }
+.clicky-capture {
+  position: absolute;
+  inset: 16% 5% auto auto;
+  display: grid;
+  align-items: center;
+  width: min(88vw, 78rem);
+  aspect-ratio: 5;
+}
+.clicky-capture img {
+  display: block;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(.5rem, 1.4vw, 1.25rem);
+  filter: grayscale(1);
+}
+.clicky-capture .clicky-compact { justify-self: center; width: 56%; opacity: 0; }
+.pointer-sweep { position: absolute; inset: 0; display: grid; place-items: center; transform: translate(27%, -8%); filter: drop-shadow(2px 2px 0 #f2f2ef); }
 .pointer-sweep span {
-  width: clamp(5rem, 17vw, 15rem);
+  width: clamp(2.75rem, 9vw, 7rem);
   aspect-ratio: 1;
   background: var(--ink);
   clip-path: polygon(12% 6%, 85% 66%, 56% 69%, 66% 94%, 52% 99%, 42% 73%, 21% 94%);
@@ -224,6 +239,39 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   font-size: .8125rem;
   text-underline-offset: .25em;
 }
+.device-launch { margin-left: .5rem; border: 1px solid #8f8f8f; background: #252525; color: white; font-family: inherit; cursor: pointer; }
+.device-launch:hover, .device-launch:active { background: #393939; }
+.device-viewer {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: clamp(1rem, 3vw, 2.5rem);
+  border: 0;
+  background: #171717;
+  color: white;
+}
+.device-viewer[open] { display: grid; grid-template-rows: auto minmax(13rem, 1fr) auto; gap: .75rem; }
+body:has(.device-viewer[open]) { overflow: hidden; }
+.device-actions, .device-keys { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.device-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 1rem; }
+.device-header h2 { font-size: clamp(1.875rem, 4vw, 3rem); }
+.device-header p, .device-status { color: #c8c8c8; font-size: .875rem; }
+.device-header p { margin-top: .375rem; }
+.device-stage { position: relative; overflow: hidden; border: 1px solid #505050; }
+.device-stage img, .device-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.device-stage img { object-fit: contain; }
+.device-stage canvas { visibility: hidden; touch-action: none; cursor: grab; }
+.device-stage canvas:focus-visible { outline-offset: -3px; }
+.device-stage canvas.is-dragging { cursor: grabbing; }
+.device-stage[data-ready] img { visibility: hidden; }
+.device-stage[data-ready] canvas { visibility: visible; }
+.device-marker { position: absolute; width: 1.6rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid white; border-radius: 50%; pointer-events: none; }
+.device-button { min-width: 2.75rem; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid #777; background: #252525; color: white; font: 600 .875rem var(--sans); cursor: pointer; }
+.device-button:active, .device-button[aria-pressed="true"] { background: #eee; color: #171717; }
+.device-button:disabled { opacity: .45; cursor: default; }
+.device-status { flex-basis: 100%; min-height: 1.5em; }
 .source-frame { position: absolute; display: grid; place-items: center; inset: 12% 10% auto auto; width: min(77vw, 46rem); aspect-ratio: 1.7; border: 1px solid #818181; background: #222; transform: rotate(7deg); }
 .source-frame span { max-width: 90%; font: 500 clamp(2rem, 6vw, 5rem)/1 ui-monospace, monospace; color: #ddd; overflow-wrap: anywhere; }
 .contact { background: #151515; color: white; }
@@ -260,11 +308,14 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   .machine-media { inset: -5svh auto auto 50%; width: min(140vw, 66svh); transform: translateX(-50%); }
   .repo-machine .repo-screen::after { background: linear-gradient(to top, #171717 0 30%, transparent 58%); }
   .machine-credit { margin-inline-start: 0; }
+  .clicky-capture { inset: 27% 1rem auto; width: auto; }
+  .device-keys { flex-basis: 100%; }
 }
 @media (hover: hover) and (pointer: fine) {
   nav a:hover, .socials a:hover { text-decoration: underline; text-underline-offset: .25em; }
   .repo:hover h3 { text-decoration-color: currentColor; }
   .button:hover { background: #e4e4e1; }
+  .device-launch:hover, .device-button:hover:not(:disabled):not([aria-pressed="true"]) { background: #393939; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .button { transition: transform 160ms var(--ease-out); }
@@ -282,8 +333,10 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   .signal-ring { --stage-animation: contact-ring; }
   .folio-back { --stage-animation: folio-back-drift; }
   .folio-front { --stage-animation: folio-front-drift; }
-  .target-rings { --stage-animation: target-focus; }
-  .pointer-sweep { --stage-animation: cursor-crossing; }
+  .clicky-desktop { --stage-animation: clicky-desktop-drift; }
+  .clicky-compact { --stage-animation: clicky-compact-launch; }
+  .clicky-open { --stage-animation: clicky-panel-launch; }
+  .pointer-sweep { --stage-animation: clicky-cursor-launch; }
   .source-frame { --stage-animation: source-arrival; }
 
   @supports (animation-timeline: view()) and (animation-range: contain) {
@@ -336,16 +389,24 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   from { transform: translate(19%, 9%) rotate(12deg) scale(.9); }
   to { transform: translate(-13%, -11%) rotate(-3deg) scale(1.12); }
 }
-@keyframes target-focus {
-  0%, 64% { transform: scale(1.08); opacity: .55; }
-  78% { transform: scale(.94); opacity: 1; }
-  100% { transform: scale(1); opacity: .85; }
+@keyframes clicky-desktop-drift {
+  from { transform: translate(6%, -2%) rotate(4deg) scale(.99); }
+  to { transform: translate(-3%, 5%) rotate(-5deg) scale(1.09); }
 }
-@keyframes cursor-crossing {
-  0% { transform: translate(-44%, 2%) rotate(-12deg) scale(.72); }
-  38% { transform: translate(-2%, -18%) rotate(3deg) scale(.94); }
-  75% { transform: translate(29%, -27%) rotate(-4deg) scale(1.05); }
-  100% { transform: translate(24%, -24%) rotate(-2deg) scale(.98); }
+@keyframes clicky-compact-launch {
+  0%, 29% { opacity: 1; transform: translateY(-28%) scale(.9); }
+  48%, 100% { opacity: 0; transform: translateY(0) scale(1.09); }
+}
+@keyframes clicky-panel-launch {
+  0%, 30% { opacity: 0; transform: translateY(-32%) scale(.74, .58); }
+  61% { opacity: 1; transform: translateY(4%) scale(.97); }
+  100% { opacity: 1; transform: translateY(18%) scale(1.03); }
+}
+@keyframes clicky-cursor-launch {
+  0% { transform: translate(-40%, -8%) rotate(-15deg) scale(.78); }
+  28% { transform: translate(5%, -24%) rotate(-3deg) scale(.95); }
+  43% { transform: translate(12%, -20%) rotate(0) scale(.9); }
+  100% { transform: translate(32%, -3%) rotate(3deg) scale(1); }
 }
 @keyframes source-arrival {
   from { transform: translate(20%, -6%) rotate(12deg) scale(.85); }
