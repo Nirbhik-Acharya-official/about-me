@@ -95,7 +95,7 @@ def publish(repo, source_sha, token, views):
 def main():
     traffic_token = os.environ.get("TRAFFIC_TOKEN")
     if not traffic_token:
-        sys.exit("Set the GITHUB_TRAFFIC_TOKEN Actions secret before refreshing views.")
+        sys.exit("Set the T3_CODE_1 repository Actions secret before refreshing views.")
 
     repo = os.environ["GITHUB_REPOSITORY"]
     owner, _ = repo.split("/", 1)

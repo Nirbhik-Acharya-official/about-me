@@ -1,6 +1,11 @@
 name: Refresh repository views
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/repository-traffic.yml
+      - .github/scripts/refresh_traffic.py
   schedule:
     - cron: "23 */6 * * *"
   workflow_dispatch:
@@ -22,6 +27,6 @@ jobs:
           persist-credentials: false
       - name: Publish public repository traffic totals
         env:
-          TRAFFIC_TOKEN: ${{ secrets.GITHUB_TRAFFIC_TOKEN }}
+          TRAFFIC_TOKEN: ${{ secrets.T3_CODE_1 }}
           PUBLISH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/refresh_traffic.py
