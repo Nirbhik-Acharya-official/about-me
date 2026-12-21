@@ -67,6 +67,16 @@ function createChapter(repository) {
   const visual = chapter.querySelector(".repo-visual");
   visual.append(document.getElementById(`repo-art-${art}`).content.cloneNode(true));
   if (art === "source") visual.querySelector("span").textContent = repository.language || "Source";
+  if (art === "machine") {
+    visual.removeAttribute("aria-hidden");
+    visual.setAttribute("role", "img");
+    visual.setAttribute("aria-label", "Flipper One rotates to reveal the rear expansion bay as the back plate and antenna rail lift away.");
+    const credit = document.createElement("a");
+    credit.className = "machine-credit";
+    credit.href = "https://github.com/flipperdevices/flipperone-mechanics/tree/8d90ad86b3ed2e83e5cf20c538233c9a09dadb8f/CURRENT/B.1";
+    credit.textContent = "Flipper Devices enclosure CAD";
+    chapter.querySelector(".screen-copy").append(credit);
+  }
 
   chapter.querySelector(".button").href = `https://github.com/${account}/${encodeURIComponent(repository.name)}`;
   return chapter;

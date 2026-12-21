@@ -188,31 +188,42 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   clip-path: polygon(12% 6%, 85% 66%, 56% 69%, 66% 94%, 52% 99%, 42% 73%, 21% 94%);
 }
 
-.machine-grid {
+.machine-media {
   position: absolute;
-  inset: -15% -8% auto;
-  height: 90%;
-  background-image: linear-gradient(#8f8f8f35 1px, transparent 1px), linear-gradient(90deg, #8f8f8f35 1px, transparent 1px);
-  background-size: clamp(1.4rem, 4vw, 3.25rem) clamp(1.4rem, 4vw, 3.25rem);
-  transform: perspective(40rem) rotateX(24deg) scale(1.15);
+  inset: -9svh 1vw auto auto;
+  width: min(84vw, 104svh);
+  aspect-ratio: 1;
 }
-.machine-window {
+.machine-media img, .machine-film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.machine-film { visibility: hidden; }
+.machine-film[data-ready] { visibility: visible; }
+.repo-machine:not([data-scrubbing]) { min-height: auto; }
+.machine-progress {
   position: absolute;
-  display: grid;
-  align-content: center;
-  gap: .65rem;
-  inset: 14% 9% auto auto;
-  width: clamp(14.5rem, 57vw, 51rem);
-  aspect-ratio: 2.3;
-  padding: clamp(1rem, 4vw, 3rem);
-  border: 1px solid #b8b8b8;
-  background: #222;
-  box-shadow: .95rem .95rem 0 #222, 1rem 1rem 0 #929292;
-  font-family: ui-monospace, monospace;
-  transform: rotate(-6deg);
+  top: clamp(1rem, 5vh, 3rem);
+  right: max(1rem, 5vw);
+  display: none;
+  align-items: center;
+  gap: .75rem;
+  color: #dedede;
+  font-size: .8125rem;
+  font-weight: 600;
 }
-.machine-window span { color: #f9f9f9; font-size: clamp(1.5rem, 5.4vw, 4.5rem); letter-spacing: -.065em; line-height: 1; }
-.machine-window small { color: #bbb; font-size: clamp(.75rem, 1.5vw, 1rem); }
+.machine-progress span { width: 3.5rem; height: 2px; background: #555; }
+.machine-progress i { display: block; height: 100%; background: #dedede; transform: scaleX(0); transform-origin: left; }
+.repo-machine .repo-screen::after {
+  background: linear-gradient(to top, #171717 4%, #171717d1 23%, transparent 53%),
+    linear-gradient(to right, #171717 8%, #171717b3 30%, transparent 58%);
+}
+.machine-credit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: .5rem 0 0 .875rem;
+  color: #ccc;
+  font-size: .8125rem;
+  text-underline-offset: .25em;
+}
 .source-frame { position: absolute; display: grid; place-items: center; inset: 12% 10% auto auto; width: min(77vw, 46rem); aspect-ratio: 1.7; border: 1px solid #818181; background: #222; transform: rotate(7deg); }
 .source-frame span { max-width: 90%; font: 500 clamp(2rem, 6vw, 5rem)/1 ui-monospace, monospace; color: #ddd; overflow-wrap: anywhere; }
 .contact { background: #151515; color: white; }
@@ -246,6 +257,9 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   .repo { grid-template-columns: minmax(0, 1fr); }
   .folio-sheet { right: 4%; top: 15%; }
   .repo-screen h3 { line-height: .98; }
+  .machine-media { inset: -5svh auto auto 50%; width: min(140vw, 66svh); transform: translateX(-50%); }
+  .repo-machine .repo-screen::after { background: linear-gradient(to top, #171717 0 30%, transparent 58%); }
+  .machine-credit { margin-inline-start: 0; }
 }
 @media (hover: hover) and (pointer: fine) {
   nav a:hover, .socials a:hover { text-decoration: underline; text-underline-offset: .25em; }
@@ -270,8 +284,6 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   .folio-front { --stage-animation: folio-front-drift; }
   .target-rings { --stage-animation: target-focus; }
   .pointer-sweep { --stage-animation: cursor-crossing; }
-  .machine-grid { --stage-animation: machine-grid-drift; }
-  .machine-window { --stage-animation: machine-arrival; }
   .source-frame { --stage-animation: source-arrival; }
 
   @supports (animation-timeline: view()) and (animation-range: contain) {
@@ -279,6 +291,13 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
     .screen { position: sticky; top: 0; min-height: 100svh; }
     .stage-motion { animation: var(--stage-animation) linear both; animation-timeline: --chapter; animation-range: contain; }
   }
+  .repo-machine[data-scrubbing] { min-height: 210svh; }
+  .repo-machine[data-scrubbing] .screen { position: sticky; top: 0; min-height: 100svh; }
+  .repo-machine[data-scrubbing] .machine-progress { display: flex; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .machine-film { display: none; }
 }
 
 @keyframes terminal-drift {
@@ -327,14 +346,6 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   38% { transform: translate(-2%, -18%) rotate(3deg) scale(.94); }
   75% { transform: translate(29%, -27%) rotate(-4deg) scale(1.05); }
   100% { transform: translate(24%, -24%) rotate(-2deg) scale(.98); }
-}
-@keyframes machine-grid-drift {
-  from { transform: perspective(40rem) translateY(3%) rotateX(32deg) scale(1.05); }
-  to { transform: perspective(40rem) translateY(12%) rotateX(15deg) scale(1.3); }
-}
-@keyframes machine-arrival {
-  from { transform: translate(28%, -4%) rotate(-14deg) scale(.83); }
-  to { transform: translate(-12%, 5%) rotate(-3deg) scale(1.09); }
 }
 @keyframes source-arrival {
   from { transform: translate(20%, -6%) rotate(12deg) scale(.85); }
