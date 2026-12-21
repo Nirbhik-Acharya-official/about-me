@@ -1,0 +1,27 @@
+name: Refresh repository views
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repository-traffic
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Publish public repository traffic totals
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.GITHUB_TRAFFIC_TOKEN }}
+          PUBLISH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/refresh_traffic.py
