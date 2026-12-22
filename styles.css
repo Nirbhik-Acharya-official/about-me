@@ -255,6 +255,7 @@ nav a[aria-current="location"] { color: var(--orange); }
   background: #171717;
   color: white;
 }
+.device-viewer { overscroll-behavior: contain; }
 .device-viewer[open] { display: grid; grid-template-rows: auto minmax(13rem, 1fr) auto; gap: .75rem; }
 body:has(.device-viewer[open]) { overflow: hidden; }
 .device-actions, .device-keys { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -265,14 +266,14 @@ body:has(.device-viewer[open]) { overflow: hidden; }
 .device-stage { position: relative; overflow: hidden; border: 1px solid #505050; }
 .device-stage img, .device-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .device-stage img { object-fit: contain; }
-.device-stage canvas { visibility: hidden; touch-action: none; cursor: grab; }
+.device-stage canvas { visibility: hidden; touch-action: pan-y pinch-zoom; cursor: grab; }
 .device-stage canvas:focus-visible { outline-offset: -3px; }
 .device-stage canvas.is-dragging { cursor: grabbing; }
 .device-stage[data-ready] img { visibility: hidden; }
 .device-stage[data-ready] canvas { visibility: visible; }
-.device-marker { position: absolute; width: 1.6rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--orange); border-radius: 50%; pointer-events: none; }
+.device-marker { position: absolute; inset: 0 auto auto 0; width: 1.6rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--orange); border-radius: 50%; pointer-events: none; }
 .device-button { min-width: 2.75rem; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid #777; background: #252525; color: white; font: 600 .875rem var(--sans); cursor: pointer; }
-.device-button:active, .device-button[aria-pressed="true"] { background: var(--orange); color: var(--ink-dark); }
+.device-button:active, .device-button[data-pressed], .device-button[aria-pressed="true"] { background: var(--orange); color: var(--ink-dark); }
 .device-button:disabled { opacity: .45; cursor: default; }
 .device-status { flex-basis: 100%; min-height: 1.5em; }
 .source-frame { position: absolute; display: grid; place-items: center; inset: 12% 10% auto auto; width: min(77vw, 46rem); aspect-ratio: 1.7; border: 1px solid #818181; background: #222; transform: rotate(7deg); }
@@ -327,8 +328,8 @@ body:has(.device-viewer[open]) { overflow: hidden; }
   .device-launch:hover:not(:active), .device-button:hover:not(:disabled):not([aria-pressed="true"]) { background: #393939; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .button { transition: transform 160ms var(--ease-out); }
-  .button:active { transform: scale(.98); }
+  :is(.button, .device-button) { transition: transform 145ms var(--ease-out); }
+  :is(.button, .device-button):active, .device-button[data-pressed] { transform: scale(.97); }
   .repo-machine[data-scrubbing] .machine-progress { display: flex; }
 }
 

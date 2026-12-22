@@ -2,6 +2,11 @@ import { Raycaster, Vector2, Vector3 } from "./assets/three-renderer.js";
 import { createFlipperScene } from "./flipper-model.js";
 
 // Front-surface locations in the same coordinate system as the Flipper One CAD.
+const home = { yaw: .15, pitch: .19 };
+const radiansPerPixel = .009;
+const maxPitch = 1.24;
+const dragDecay = .87;
+const minVelocity = .00012;
 const keyLocations = {
   up: [.479, .113, .18],
   down: [.479, -.035, .18],
@@ -100,6 +105,7 @@ export async function setupDeviceViewer(dialog, signal) {
   }, { once: true });
   let selectedKey;
   let markerTimer;
+  let pressedButton;
   let redraw = () => {};
   let renderer;
 
@@ -109,17 +115,27 @@ export async function setupDeviceViewer(dialog, signal) {
     status.textContent = `${button.getAttribute("aria-label") || button.textContent} clicked`;
     if (!muted && audio?.state === "running") playClick();
     clearTimeout(markerTimer);
+    pressedButton?.removeAttribute("data-pressed");
+    button.setAttribute("data-pressed", "");
+    pressedButton = button;
     redraw();
     markerTimer = setTimeout(() => {
       selectedKey = undefined;
       marker.hidden = true;
-    }, 145);
+      button.removeAttribute("data-pressed");
+    }, motionTiming.press);
   }
 
   dialog.addEventListener("click", (event) => {
     const button = event.target.closest("[data-device-key]");
     if (button) press(button.dataset.deviceKey);
   }, { signal });
+  signal.addEventListener("abort", () => {
+    clearTimeout(markerTimer);
+    marker.hidden = true;
+    pressedButton?.removeAttribute("data-pressed");
+  }, { once: true });
+
   reset.disabled = true;
   status.textContent = "Loading 3D model…";
   try {
@@ -134,15 +150,32 @@ export async function setupDeviceViewer(dialog, signal) {
     const raycaster = new Raycaster();
     const pointer = new Vector2();
     const projected = new Vector3();
-    let yaw = .15;
-    let pitch = .19;
+    const rotation = { ...home };
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let width = 0;
+    let height = 0;
+    let velocityX = 0;
+    let velocityY = 0;
+    let previousTime = 0;
+    let resetTween;
+    let coasting = false;
     let frame = null;
     let drag = null;
 
-    function render() {
+    function render(now) {
       frame = null;
       if (!dialog.open) return;
 
+      if (coasting) {
+        const elapsed = Math.min(now - previousTime, 32);
+        previousTime = now;
+        rotate(velocityX * elapsed, velocityY * elapsed);
+        const damping = dragDecay ** (elapsed / 16.67);
+        velocityX *= damping;
+        velocityY *= damping;
+        coasting = Math.hypot(velocityX, velocityY) >= minVelocity;
+      }
+      const { yaw, pitch } = rotation;
       const distance = 3.35 * Math.max(1, 1.15 / camera.aspect);
       camera.position.set(
         distance * Math.sin(yaw) * Math.cos(pitch),
@@ -155,9 +188,11 @@ export async function setupDeviceViewer(dialog, signal) {
       marker.hidden = !selectedKey || camera.position.z < .25;
       if (!marker.hidden) {
         projected.set(...keyLocations[selectedKey]).project(camera);
-        marker.style.left = `${(projected.x + 1) * 50}%`;
-        marker.style.top = `${(1 - projected.y) * 50}%`;
+        const x = (projected.x + 1) * width / 2;
+        const y = (1 - projected.y) * height / 2;
+        marker.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
       }
+      if (coasting) redraw();
     }
 
     redraw = () => {
@@ -165,9 +200,8 @@ export async function setupDeviceViewer(dialog, signal) {
     };
 
     function rotate(dx, dy) {
-      yaw -= dx;
-      pitch = Math.max(-1.24, Math.min(1.24, pitch + dy));
-      redraw();
+      rotation.yaw -= dx;
+      rotation.pitch = Math.max(-maxPitch, Math.min(maxPitch, rotation.pitch + dy));
     }
 
     function clickModel(event) {
@@ -186,42 +220,74 @@ export async function setupDeviceViewer(dialog, signal) {
 
     canvas.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || drag) return;
-      drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false };
+      stopMotion();
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, moved: false };
       canvas.setPointerCapture(event.pointerId);
     }, { signal });
     canvas.addEventListener("pointermove", (event) => {
       if (drag?.id !== event.pointerId) return;
-      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
+      if (!drag.moved && Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 6) return;
       drag.moved = true;
       canvas.classList.add("is-dragging");
-      rotate((event.clientX - drag.x) * .009, (event.clientY - drag.y) * .009);
+      const dx = (event.clientX - drag.x) * radiansPerPixel;
+      const dy = (event.clientY - drag.y) * radiansPerPixel;
+      const elapsed = Math.max(8, event.timeStamp - drag.time);
+      velocityX = Math.max(-.01, Math.min(.01, dx / elapsed));
+      velocityY = Math.max(-.01, Math.min(.01, dy / elapsed));
+      rotate(dx, dy);
+      redraw();
+      drag.time = event.timeStamp;
       drag.x = event.clientX;
       drag.y = event.clientY;
     }, { signal });
     canvas.addEventListener("pointerup", (event) => {
       if (drag?.id !== event.pointerId) return;
       if (!drag.moved) clickModel(event);
+      else if (!reduced.matches && event.timeStamp - drag.time < 80 && Math.hypot(velocityX, velocityY) > minVelocity) {
+        previousTime = performance.now();
+        coasting = true;
+        redraw();
+      }
+      endDrag();
+    }, { signal });
+    function endDrag() {
       drag = null;
       canvas.classList.remove("is-dragging");
-    }, { signal });
-    canvas.addEventListener("lostpointercapture", () => {
-      drag = null;
-      canvas.classList.remove("is-dragging");
-    }, { signal });
+    }
+
+    function stopMotion() {
+      coasting = false;
+      velocityX = velocityY = 0;
+      resetTween?.kill();
+    }
+
+    canvas.addEventListener("lostpointercapture", endDrag, { signal });
+    canvas.addEventListener("pointercancel", endDrag, { signal });
+    reduced.addEventListener("change", stopMotion, { signal });
     canvas.addEventListener("keydown", (event) => {
       const directions = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.14], ArrowDown: [0, .14] };
       if (!directions[event.key]) return;
       event.preventDefault();
+      stopMotion();
       rotate(...directions[event.key]);
+      redraw();
     }, { signal });
     reset.addEventListener("click", () => {
-      yaw = .15;
-      pitch = .19;
-      redraw();
+      stopMotion();
+      if (reduced.matches || !window.gsap) {
+        Object.assign(rotation, home);
+        redraw();
+        return;
+      }
+      const shortestTurn = Math.atan2(Math.sin(home.yaw - rotation.yaw), Math.cos(home.yaw - rotation.yaw));
+      resetTween = gsap.to(rotation, {
+        yaw: rotation.yaw + shortestTurn, pitch: home.pitch,
+        duration: motionTiming.reset, ease: motionTiming.ease, onUpdate: redraw,
+      });
     }, { signal });
 
     const resize = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
+      ({ width, height } = entry.contentRect);
       if (!width || !height) return;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -236,10 +302,10 @@ export async function setupDeviceViewer(dialog, signal) {
     }, { signal });
     signal.addEventListener("abort", () => {
       resize.disconnect();
+      stopMotion();
+      endDrag();
       model.dispose();
       if (frame !== null) cancelAnimationFrame(frame);
-      clearTimeout(markerTimer);
-      marker.hidden = true;
       stage.removeAttribute("data-ready");
     }, { once: true });
 
