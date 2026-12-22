@@ -11,13 +11,17 @@
   let maxScroll = 0;
   let starts = [];
   let frame = 0;
+  let anchorFrame = 0;
+  let anchorTarget = document.getElementById(location.hash.slice(1));
+  let anchorMoving = false;
+  let headerHeight = header.offsetHeight;
 
   function paint() {
     frame = 0;
     const position = window.scrollY;
     const fraction = maxScroll ? Math.min(1, Math.max(0, position / maxScroll)) : 0;
     progress.style.transform = `scaleX(${fraction})`;
-    const index = Math.max(0, starts.findLastIndex((edge) => edge <= position + header.offsetHeight + 24));
+    const index = Math.max(0, starts.findLastIndex((edge) => edge <= position + headerHeight + 24));
     if (active === index) return;
     links[active]?.removeAttribute("aria-current");
     links[index].setAttribute("aria-current", "location");
@@ -28,11 +32,38 @@
     if (!frame) frame = requestAnimationFrame(paint);
   }
 
+  function scrollToTarget(target, immediate) {
+    if (!lenis) {
+      target.scrollIntoView();
+      return;
+    }
+    lenis.resize();
+    anchorMoving = !immediate;
+    if (immediate) {
+      lenis.scrollTo(target, { immediate: true });
+      return;
+    }
+    lenis.scrollTo(target, { onComplete() {
+      anchorMoving = false;
+      if (anchorTarget === target) scrollToTarget(target, true);
+    } });
+  }
+
   function measure() {
-    document.documentElement.style.setProperty("--header-height", `${header.offsetHeight}px`);
+    const height = header.offsetHeight;
+    if (height !== headerHeight || !document.documentElement.style.getPropertyValue("--header-height")) {
+      headerHeight = height;
+      document.documentElement.style.setProperty("--header-height", `${headerHeight}px`);
+    }
     maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight;
     starts = sections.map((section) => section.getBoundingClientRect().top + window.scrollY);
     requestPaint();
+    if (anchorTarget && !anchorMoving && !anchorFrame) {
+      anchorFrame = requestAnimationFrame(() => {
+        anchorFrame = 0;
+        if (anchorTarget && !anchorMoving) scrollToTarget(anchorTarget, true);
+      });
+    }
   }
 
   function tick(seconds) {
@@ -70,11 +101,22 @@
     if (location.hash !== anchor.hash) history.pushState(null, "", anchor.hash);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    if (lenis) {
-      lenis.scrollTo(target, { immediate: event.detail === 0 });
-    } else {
-      target.scrollIntoView();
-    }
+    anchorTarget = target;
+    scrollToTarget(target, event.detail === 0);
+  }, { signal });
+
+  function releaseAnchor() {
+    anchorTarget = null;
+    anchorMoving = false;
+  }
+
+  for (const input of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+    addEventListener(input, releaseAnchor, { passive: true, signal });
+  }
+  addEventListener("hashchange", () => {
+    anchorTarget = document.getElementById(location.hash.slice(1));
+    anchorMoving = false;
+    measure();
   }, { signal });
 
   const sizes = new ResizeObserver(measure);
@@ -94,6 +136,7 @@
     window.gsap?.ticker.remove(tick);
     lenis?.destroy();
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(anchorFrame);
   }, { signal });
   setupScroll();
   measure();
