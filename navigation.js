@@ -70,10 +70,8 @@
     if (location.hash !== anchor.hash) history.pushState(null, "", anchor.hash);
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    if (lenis && event.detail > 0) {
-      lenis.scrollTo(target, { offset: target === document.body ? 0 : -header.offsetHeight - 12 });
-    } else if (lenis) {
-      lenis.scrollTo(target, { immediate: true, offset: target === document.body ? 0 : -header.offsetHeight - 12 });
+    if (lenis) {
+      lenis.scrollTo(target, { immediate: event.detail === 0 });
     } else {
       target.scrollIntoView();
     }

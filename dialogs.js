@@ -17,7 +17,7 @@ function mountDialog(dialog, selector, onOpen) {
 
   function play(entering, from) {
     const shown = { opacity: 1, transform: "none" };
-    const hidden = { opacity: 0, transform: reduced.matches ? "none" : "translateY(8px) scale(.99)" };
+    const hidden = { opacity: 0, transform: reduced.matches ? "none" : "translateY(8px)" };
     return dialog.animate([from || (entering ? hidden : shown), entering ? shown : hidden], {
       duration: reduced.matches ? 100 : entering ? motionTiming.dialog : motionTiming.exit,
       easing: motionTiming.cssEase,
