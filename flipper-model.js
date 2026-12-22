@@ -61,5 +61,12 @@ export async function createFlipperScene(canvas) {
     return object;
   });
 
-  return { renderer, scene, camera, meshes };
+  function dispose() {
+    meshes.forEach((mesh) => mesh.geometry.dispose());
+    shell.dispose();
+    hardware.dispose();
+    renderer.dispose();
+  }
+
+  return { renderer, scene, camera, meshes, dispose };
 }

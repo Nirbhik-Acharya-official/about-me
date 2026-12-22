@@ -22,15 +22,20 @@ function smooth(value) {
 }
 
 export async function prepareFlipperReveal(canvas) {
-  const { camera, renderer, scene, meshes } = await createFlipperScene(canvas);
+  const { camera, renderer, scene, meshes, dispose } = await createFlipperScene(canvas);
   const movingParts = meshes.filter((mesh) => Object.hasOwn(movements, mesh.name));
 
-  return function render(progress) {
+  let lastProgress;
+
+  function render(progress) {
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     const pixelRatio = renderer.getPixelRatio();
     if (!width || !height) return false;
-    if (canvas.width !== Math.floor(width * pixelRatio) || canvas.height !== Math.floor(height * pixelRatio)) {
+    const resized = canvas.width !== Math.floor(width * pixelRatio) || canvas.height !== Math.floor(height * pixelRatio);
+    if (!resized && progress === lastProgress) return true;
+    lastProgress = progress;
+    if (resized) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
@@ -57,5 +62,7 @@ export async function prepareFlipperReveal(canvas) {
     }
     renderer.render(scene, camera);
     return true;
-  };
+  }
+
+  return { render, dispose };
 }

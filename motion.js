@@ -1,185 +1,166 @@
-const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
-const nativeTimeline = CSS.supports("animation-timeline: view()") && CSS.supports("animation-range: contain");
+(() => {
+  if (!window.gsap || !window.ScrollTrigger) return;
 
-if (!nativeTimeline && Element.prototype.getAnimations) {
-  let frame = null;
-  let scenes = [];
+  gsap.registerPlugin(ScrollTrigger);
+  const media = gsap.matchMedia();
+  const chapters = document.querySelector("#repository-chapters");
+  const ease = "power3.out";
+  const time = { reveal: .72, stagger: .06, scrub: .38, fade: .2 };
+  const played = new WeakSet();
 
-  function renderScroll() {
-    frame = null;
-    const viewportHeight = innerHeight;
-    const progress = scenes.map(({ chapter }) => {
-      const bounds = chapter.getBoundingClientRect();
-      const travel = Math.max(1, bounds.height - viewportHeight);
-      return Math.max(0, Math.min(1, -bounds.top / travel));
-    });
+  media.add({ reduced: "(prefers-reduced-motion: reduce)", full: "(prefers-reduced-motion: no-preference)" }, (context) => {
+    const { reduced } = context.conditions;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const watched = new Map();
+    let refreshFrame = 0;
+    let revealHardware;
+    let hardware;
+    let nearHardware;
 
-    scenes.forEach((scene, index) => {
-      if (scene.progress === progress[index]) return;
-      scene.progress = progress[index];
-      scene.animations.forEach(({ animation, duration }) => {
-        animation.currentTime = progress[index] * duration;
+    function refresh() {
+      cancelAnimationFrame(refreshFrame);
+      refreshFrame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    }
+
+    function entrance(section) {
+      const items = section.matches(".work, .volunteering")
+        ? [...section.querySelectorAll("[data-reveal]")]
+        : [...section.querySelector(".screen-copy").children];
+      if (played.has(section) || !items.length) return;
+
+      function reveal() {
+        played.add(section);
+        gsap.from(items, {
+          opacity: reduced ? .65 : .15,
+          ...(reduced ? {} : { y: 16 }),
+          ease, duration: reduced ? time.fade : time.reveal,
+          stagger: reduced ? 0 : time.stagger,
+          clearProps: "opacity,transform",
+        });
+      }
+
+      if (section.id === "about") reveal();
+      else return ScrollTrigger.create({
+        trigger: section.querySelector(".screen-copy") || section,
+        start: "top 88%", once: true, onEnter: reveal,
       });
-    });
-  }
-
-  function requestFrame() {
-    if (frame === null) frame = requestAnimationFrame(renderScroll);
-  }
-
-  function refreshScenes() {
-    scenes = [...document.querySelectorAll(".chapter")].map((chapter) => ({
-      chapter,
-      animations: [...chapter.querySelectorAll(".stage-motion")].flatMap((element) =>
-        element.getAnimations().map((animation) => ({
-          animation,
-          duration: animation.effect.getComputedTiming().duration,
-        })),
-      ),
-    }));
-    requestFrame();
-  }
-
-  function applyMotionPreference() {
-    document.documentElement.classList.toggle("scroll-fallback", !motionPreference.matches);
-
-    if (motionPreference.matches) {
-      removeEventListener("scroll", requestFrame);
-      removeEventListener("resize", requestFrame);
-      scenes = [];
-      return;
     }
 
-    refreshScenes();
-    addEventListener("scroll", requestFrame, { passive: true });
-    addEventListener("resize", requestFrame);
-  }
-
-  new MutationObserver(() => {
-    if (!motionPreference.matches) refreshScenes();
-  }).observe(document.querySelector("#repository-chapters"), { childList: true });
-  motionPreference.addEventListener("change", applyMotionPreference);
-  applyMotionPreference();
-}
-
-const hardwareCanvas = document.querySelector(".machine-canvas");
-
-if (hardwareCanvas && "WebGL2RenderingContext" in window) {
-  const chapter = hardwareCanvas.closest(".chapter");
-  const screen = hardwareCanvas.closest(".screen");
-  const progressLine = screen.querySelector(".machine-progress i");
-  const poster = screen.querySelector(".machine-media img");
-  const openPoster = poster.getAttribute("src");
-  let frame = null;
-  let renderModel;
-  let loading = false;
-  let failed = false;
-
-  function renderHardware() {
-    frame = null;
-    if (failed || motionPreference.matches || document.querySelector("#device-viewer").open) return;
-
-    const bounds = chapter.getBoundingClientRect();
-    if (bounds.bottom < -innerHeight / 2 || bounds.top > innerHeight * 1.5) return;
-    if (!renderModel) {
-      if (loading) return;
-      loading = true;
-      import("./flipper-reveal.js")
-        .then(({ prepareFlipperReveal }) => prepareFlipperReveal(hardwareCanvas))
-        .then((render) => {
-          renderModel = render;
-          requestHardwareFrame();
-        })
-        .catch(useOpenStill);
-      return;
+    function animateOpenClicky(section) {
+      if (reduced || !section.matches(".repo-pointer") || played.has(section)) return;
+      const compact = section.querySelector(".clicky-compact");
+      const panel = section.querySelector(".clicky-open");
+      const cursor = section.querySelector(".pointer-sweep");
+      return ScrollTrigger.create({
+        trigger: section,
+        start: "top 64%",
+        once: true,
+        onEnter() {
+          gsap.timeline({ defaults: { ease, duration: time.reveal } })
+            .fromTo(compact, { opacity: 0, y: -18 }, { opacity: 1, y: -18, duration: time.fade })
+            .from(cursor, { xPercent: -14, yPercent: 8, opacity: 0 }, "<")
+            .to(compact, { opacity: 0, scale: .96, duration: time.fade }, ">")
+            .from(panel, { opacity: 0, scale: .96, y: 14, clearProps: "opacity,transform" }, "<");
+        },
+      });
     }
 
-    const travel = Math.max(1, bounds.height - screen.offsetHeight);
-    const progress = Math.max(0, Math.min(1, -bounds.top / travel));
-    if (renderModel(progress)) hardwareCanvas.setAttribute("data-ready", "");
-    progressLine.style.transform = `scaleX(${progress})`;
-  }
-
-  function requestHardwareFrame() {
-    if (!failed && !motionPreference.matches && frame === null) {
-      frame = requestAnimationFrame(renderHardware);
+    function observeChapters() {
+      const sections = new Set([...document.querySelectorAll("main .chapter, main .work, main .volunteering")]);
+      for (const [section, triggers] of watched) {
+        if (sections.has(section)) continue;
+        triggers.forEach((trigger) => trigger?.kill());
+        watched.delete(section);
+      }
+      for (const section of sections) {
+        if (!watched.has(section)) watched.set(section, [animateOpenClicky(section), entrance(section)]);
+      }
+      refresh();
     }
-  }
+    const changes = new MutationObserver(() => context.add(observeChapters));
+    changes.observe(chapters, { childList: true });
+    observeChapters();
 
-  function applyHardwarePreference() {
-    const enabled = !failed && !motionPreference.matches;
-    chapter.toggleAttribute("data-scrubbing", enabled);
-    poster.src = enabled ? poster.dataset.closedSrc : openPoster;
-    requestHardwareFrame();
-  }
+    if (!reduced) {
+      gsap.to(".hero-art", {
+        scale: 1.07, xPercent: -1, yPercent: -2, rotation: -.8, ease: "none",
+        scrollTrigger: { trigger: "#about", start: "top top", end: "bottom top", scrub: time.scrub },
+      });
+      const canvas = document.querySelector(".machine-canvas");
+      if (canvas && "WebGL2RenderingContext" in window) {
+        const section = canvas.closest(".chapter");
+        const screen = canvas.closest(".screen");
+        const poster = section.querySelector(".machine-media img");
+        const openPoster = poster.src;
+        const line = gsap.quickSetter(section.querySelector(".machine-progress i"), "scaleX");
+        const playhead = { value: 0 };
+        const modal = document.querySelector("#device-viewer");
 
-  function useOpenStill() {
-    failed = true;
-    hardwareCanvas.removeAttribute("data-ready");
-    applyHardwarePreference();
-  }
-
-  hardwareCanvas.addEventListener("webglcontextlost", useOpenStill);
-  addEventListener("scroll", requestHardwareFrame, { passive: true });
-  addEventListener("resize", requestHardwareFrame);
-  document.querySelector("#device-viewer").addEventListener("close", requestHardwareFrame);
-  motionPreference.addEventListener("change", applyHardwarePreference);
-  applyHardwarePreference();
-}
-
-const glowPreference = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-const glowSurface = document.querySelector("main");
-const glowLayers = new WeakMap();
-let currentGlow;
-let glowFrame = null;
-
-function clearGlow() {
-  currentGlow?.layer.removeAttribute("data-visible");
-  currentGlow = undefined;
-  if (glowFrame !== null) cancelAnimationFrame(glowFrame);
-  glowFrame = null;
-}
-
-function renderGlow() {
-  glowFrame = null;
-  if (!currentGlow) return;
-
-  const glow = currentGlow;
-  const rect = glow.screen.getBoundingClientRect();
-  const targetX = glow.pointerX - rect.left;
-  const targetY = glow.pointerY - rect.top;
-  glow.x = (glow.x ?? targetX) + (targetX - (glow.x ?? targetX)) * .24;
-  glow.y = (glow.y ?? targetY) + (targetY - (glow.y ?? targetY)) * .24;
-  glow.layer.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0) translate(-50%, -50%)`;
-  glow.layer.setAttribute("data-visible", "");
-
-  if (Math.abs(glow.x - targetX) + Math.abs(glow.y - targetY) > .5) {
-    glowFrame = requestAnimationFrame(renderGlow);
-  }
-}
-
-glowSurface.addEventListener("pointermove", (event) => {
-  if (!glowPreference.matches || event.pointerType !== "mouse") return;
-  const screen = event.target.closest(".screen");
-  if (!screen) {
-    clearGlow();
-    return;
-  }
-  if (currentGlow?.screen !== screen) {
-    clearGlow();
-    let layer = glowLayers.get(screen);
-    if (!layer) {
-      layer = document.createElement("div");
-      layer.className = "motion-glow";
-      layer.setAttribute("aria-hidden", "true");
-      screen.append(layer);
-      glowLayers.set(screen, layer);
+        function draw() {
+          if (!modal.open && hardware?.render(playhead.value)) {
+            canvas.setAttribute("data-ready", "");
+            line(playhead.value);
+          }
+        }
+        function stop() {
+          revealHardware?.scrollTrigger.kill();
+          revealHardware?.kill();
+          hardware?.dispose();
+          hardware = undefined;
+          canvas.removeAttribute("data-ready");
+          section.removeAttribute("data-scrubbing");
+          poster.src = openPoster;
+          if (!signal.aborted) refresh();
+        }
+        nearHardware = new IntersectionObserver(async ([entry]) => {
+          if (!entry.isIntersecting) return;
+          nearHardware.disconnect();
+          try {
+            const { prepareFlipperReveal } = await import("./flipper-reveal.js");
+            if (signal.aborted) return;
+            const model = await prepareFlipperReveal(canvas);
+            if (signal.aborted || !section.isConnected) {
+              model.dispose();
+              return;
+            }
+            hardware = model;
+            context.add(() => {
+              section.setAttribute("data-scrubbing", "");
+              revealHardware = gsap.to(playhead, {
+                value: 1, ease: "none", onUpdate: draw,
+                scrollTrigger: {
+                  trigger: section, pin: screen, start: () => "top " + document.querySelector(".site-header").offsetHeight,
+                  end: () => "+=" + Math.round(innerHeight * .75),
+                  scrub: time.scrub, invalidateOnRefresh: true, onRefresh: draw,
+                },
+              });
+              draw();
+              refresh();
+            });
+          } catch {
+            stop();
+          }
+        }, { rootMargin: "120% 0px" });
+        nearHardware.observe(section);
+        canvas.addEventListener("webglcontextlost", stop, { signal });
+        modal.addEventListener("close", draw, { signal });
+        listeners.signal.addEventListener("abort", stop, { once: true });
+      }
     }
-    currentGlow = { screen, layer };
-  }
-  currentGlow.pointerX = event.clientX;
-  currentGlow.pointerY = event.clientY;
-  if (glowFrame === null) glowFrame = requestAnimationFrame(renderGlow);
-}, { passive: true });
-glowSurface.addEventListener("pointerleave", clearGlow);
-glowPreference.addEventListener("change", clearGlow);
+
+    document.addEventListener("load", (event) => {
+      if (event.target instanceof HTMLImageElement) refresh();
+    }, { capture: true, signal });
+    addEventListener("resize", refresh, { passive: true, signal });
+
+    return () => {
+      listeners.abort();
+      changes.disconnect();
+      nearHardware?.disconnect();
+      cancelAnimationFrame(refreshFrame);
+    };
+  });
+
+  addEventListener("pagehide", (event) => { if (!event.persisted) media.revert(); });
+})();

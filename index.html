@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=orange">
   <script src="projects.js" defer></script>
+  <script src="assets/vendor/gsap.min.js" defer></script>
+  <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="device-launcher.js" defer></script>
   <script src="clicky-demo.js" defer></script>
@@ -32,7 +34,7 @@
   <main>
     <section class="chapter" id="about" aria-labelledby="name">
       <div class="screen hero">
-        <div class="hero-art stage-motion" aria-hidden="true">
+        <div class="hero-art" aria-hidden="true">
           <img src="assets/terminal-sculpture.webp" width="1500" height="844" alt="" fetchpriority="high">
         </div>
         <div class="screen-copy shell">
@@ -49,16 +51,16 @@
     <section class="volunteering shell" id="volunteering" aria-labelledby="volunteering-title">
       <div>
         <p class="label">Volunteering</p>
-        <h2 id="volunteering-title">Bhasa Academy</h2>
+        <h2 data-reveal id="volunteering-title">Bhasa Academy</h2>
       </div>
-      <p>I volunteered at Bhasa Academy for the past year.</p>
+      <p data-reveal>I volunteered at Bhasa Academy for the past year.</p>
     </section>
 
     <section class="chapter project-chapter" id="projects" aria-labelledby="work-title">
       <div class="screen school">
         <div class="school-visual" aria-hidden="true">
-          <img class="school-art stage-motion" src="assets/school-link.jpg" alt="" width="1000" height="525" loading="lazy">
-          <div class="code-track stage-motion"><span>&lt;/&gt;</span></div>
+          <img class="school-art" src="assets/school-link.jpg" alt="" width="1000" height="525" loading="lazy">
+          <div class="code-track"><span>&lt;/&gt;</span></div>
         </div>
         <div class="screen-copy shell">
           <p class="label">Projects · Owner</p>
@@ -70,14 +72,14 @@
     </section>
 
     <section class="work shell" aria-labelledby="github-title">
-      <div class="repos-heading">
+      <div class="repos-heading" data-reveal>
         <h2 id="github-title">GitHub projects</h2>
         <a class="text-link" href="https://github.com/Nirbhik-Acharya-official?tab=repositories">View on GitHub <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="repos-context">Public repositories, most recently updated first.</p>
+      <p class="repos-context" data-reveal>Public repositories, most recently updated first.</p>
       <p class="repos-status" id="repository-views-status" hidden></p>
       <p class="repos-status" id="repository-status" role="status" hidden></p>
-      <ul class="repos" id="repository-list">
+      <ul class="repos" data-reveal id="repository-list">
         <li data-repository="about-me">
           <a class="repo" href="https://github.com/Nirbhik-Acharya-official/about-me">
             <h3>About Me</h3>
@@ -114,16 +116,16 @@
       </article>
     </template>
     <template id="repo-art-portfolio">
-      <div class="folio-sheet folio-back stage-motion"></div>
-      <div class="folio-sheet folio-front stage-motion"><span>NA</span></div>
+      <div class="folio-sheet folio-back"></div>
+      <div class="folio-sheet folio-front"><span>NA</span></div>
     </template>
     <template id="repo-art-pointer">
-      <div class="clicky-desktop stage-motion"></div>
+      <div class="clicky-desktop"></div>
       <div class="clicky-capture">
-        <img class="clicky-compact stage-motion" src="assets/openclicky-compact.webp" alt="" width="1280" height="160" loading="lazy">
-        <img class="clicky-open stage-motion" src="assets/openclicky-panel.webp" alt="" width="1500" height="286" loading="lazy">
+        <img class="clicky-compact" src="assets/openclicky-compact.webp" alt="" width="1280" height="160" loading="lazy">
+        <img class="clicky-open" src="assets/openclicky-panel.webp" alt="" width="1500" height="286" loading="lazy">
       </div>
-      <div class="pointer-sweep stage-motion"><span></span></div>
+      <div class="pointer-sweep"><span></span></div>
     </template>
     <template id="repo-art-machine">
       <div class="machine-media">
@@ -133,12 +135,12 @@
       <div class="machine-progress">Scroll to open <span><i></i></span></div>
     </template>
     <template id="repo-art-source">
-      <div class="source-frame stage-motion"><span></span></div>
+      <div class="source-frame"><span></span></div>
     </template>
 
     <section class="chapter" id="contact" aria-labelledby="contact-title">
       <div class="screen contact">
-        <div class="contact-art" aria-hidden="true"><span class="signal-ring stage-motion"></span><span class="at-sign stage-motion">@</span></div>
+        <div class="contact-art" aria-hidden="true"><span class="signal-ring"></span><span class="at-sign">@</span></div>
         <div class="screen-copy shell">
           <h2 id="contact-title">Get in touch</h2>
           <a class="email" href="mailto:nirbhikapersonal@proton.me">nirbhikapersonal@proton.me <span aria-hidden="true">↗</span></a>
