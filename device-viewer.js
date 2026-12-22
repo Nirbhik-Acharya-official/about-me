@@ -326,7 +326,7 @@ export async function setupDeviceViewer(dialog, signal) {
 
     reset.disabled = false;
     stage.setAttribute("data-ready", "");
-    status.textContent = "";
+    if (status.textContent === "Loading 3D model…") status.textContent = "";
   } catch {
     renderer?.dispose();
     status.textContent = "3D isn’t available here. You can still try the button sounds.";

@@ -17,6 +17,7 @@
     let revealHardware;
     let hardware;
     let nearHardware;
+    let hardwareTimer;
 
     function refresh() {
       cancelAnimationFrame(refreshFrame);
@@ -125,8 +126,7 @@
             scrub: time.scrub, invalidateOnRefresh: true, onRefresh: draw,
           },
         });
-        nearHardware = new IntersectionObserver(async ([entry]) => {
-          if (!entry.isIntersecting) return;
+        async function loadHardware() {
           nearHardware.disconnect();
           try {
             const { prepareFlipperReveal } = await import("./flipper-reveal.js");
@@ -141,7 +141,11 @@
           } catch {
             stop();
           }
-        }, { rootMargin: "120% 0px" });
+        }
+        nearHardware = new IntersectionObserver(([entry]) => {
+          clearTimeout(hardwareTimer);
+          if (entry.isIntersecting) hardwareTimer = setTimeout(loadHardware, 140);
+        }, { rootMargin: "70% 0px" });
         nearHardware.observe(section);
         canvas.addEventListener("webglcontextlost", stop, { signal });
         modal.addEventListener("close", draw, { signal });
@@ -158,6 +162,7 @@
       listeners.abort();
       changes.disconnect();
       nearHardware?.disconnect();
+      clearTimeout(hardwareTimer);
       cancelAnimationFrame(refreshFrame);
     };
   });
