@@ -4,8 +4,8 @@
   gsap.registerPlugin(ScrollTrigger);
   const media = gsap.matchMedia();
   const chapters = document.querySelector("#repository-chapters");
-  const ease = "power3.out";
-  const time = { reveal: .72, stagger: .06, scrub: .38, fade: .2 };
+  const time = motionTiming;
+  const { ease } = time;
   const played = new WeakSet();
 
   media.add({ reduced: "(prefers-reduced-motion: reduce)", full: "(prefers-reduced-motion: no-preference)" }, (context) => {
@@ -43,7 +43,7 @@
       if (section.id === "about") reveal();
       else return ScrollTrigger.create({
         trigger: section.querySelector(".screen-copy") || section,
-        start: "top 88%", once: true, onEnter: reveal,
+        start: "top 88%", once: true, onEnter: () => context.add(reveal),
       });
     }
 
@@ -56,13 +56,13 @@
         trigger: section,
         start: "top 64%",
         once: true,
-        onEnter() {
+        onEnter: () => context.add(() => {
           gsap.timeline({ defaults: { ease, duration: time.reveal } })
             .fromTo(compact, { opacity: 0, y: -18 }, { opacity: 1, y: -18, duration: time.fade })
             .from(cursor, { xPercent: -14, yPercent: 8, opacity: 0 }, "<")
             .to(compact, { opacity: 0, scale: .96, duration: time.fade }, ">")
             .from(panel, { opacity: 0, scale: .96, y: 14, clearProps: "opacity,transform" }, "<");
-        },
+        }),
       });
     }
 

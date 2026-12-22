@@ -12,11 +12,10 @@ const clickyAnswers = {
   stats: "Here’s where the portfolio displays GitHub stars and rolling 14-day views.",
 };
 
-let clickyLauncher;
 let selectedPanel;
 let markerFlight;
 
-function updateClickyStats() {
+function updateClickyStats(clickyLauncher) {
   const metrics = [...clickyLauncher.closest(".repo-chapter").querySelectorAll(".repo-metrics span")];
   clickyDialog.querySelector("#clicky-demo-stats").textContent = metrics.length
     ? metrics.map((metric) => metric.textContent).join(" · ")
@@ -28,9 +27,11 @@ function positionClickyMarker(animate = false) {
 
   const stage = clickyStage.getBoundingClientRect();
   const target = selectedPanel.getBoundingClientRect();
-  const end = `translate(${target.right - stage.left - 28}px, ${target.top - stage.top + 14}px)`;
+  const scaleX = stage.width / clickyStage.offsetWidth;
+  const scaleY = stage.height / clickyStage.offsetHeight;
+  const end = `translate(${(target.right - stage.left) / scaleX - 28}px, ${(target.top - stage.top) / scaleY + 14}px)`;
   const start = clickyMarker.hidden
-    ? `translate(${stage.width * .56}px, ${stage.height * .35}px)`
+    ? `translate(${clickyStage.offsetWidth * .56}px, ${clickyStage.offsetHeight * .35}px)`
     : getComputedStyle(clickyMarker).transform;
 
   markerFlight?.cancel();
@@ -39,41 +40,39 @@ function positionClickyMarker(animate = false) {
   if (animate && !clickyPrefersStill.matches && typeof clickyMarker.animate === "function") {
     markerFlight = clickyMarker.animate(
       [{ transform: start }, { transform: end }],
-      { duration: 480, easing: "cubic-bezier(.23, 1, .32, 1)" },
+      { duration: motionTiming.reset * 1000, easing: motionTiming.cssEase },
     );
   }
 }
 
-document.addEventListener("click", (event) => {
-  const launcher = event.target.closest("[data-clicky-open]");
-  if (!launcher || clickyDialog.open) return;
+mountDialog(clickyDialog, "[data-clicky-open]", (launcher, signal) => {
+  updateClickyStats(launcher);
+  clickyDialog.addEventListener("click", (event) => {
+    const prompt = event.target.closest("[data-clicky-target]");
+    if (!prompt) return;
 
-  clickyLauncher = launcher;
-  updateClickyStats();
-  clickyDialog.showModal();
-});
+    const choice = prompt.dataset.clickyTarget;
+    if (choice === "stats") updateClickyStats(launcher);
+    selectedPanel = clickyPanels.find((panel) => panel.dataset.clickyPanel === choice);
+    for (const button of clickyPrompts) button.setAttribute("aria-pressed", String(button === prompt));
+    for (const panel of clickyPanels) panel.toggleAttribute("data-pointed", panel === selectedPanel);
+    clickyResponse.textContent = clickyAnswers[choice];
+    positionClickyMarker(true);
+  }, { signal });
 
-clickyDialog.addEventListener("click", (event) => {
-  const prompt = event.target.closest("[data-clicky-target]");
-  if (!prompt) return;
-
-  const choice = prompt.dataset.clickyTarget;
-  if (choice === "stats") updateClickyStats();
-  selectedPanel = clickyPanels.find((panel) => panel.dataset.clickyPanel === choice);
-  for (const button of clickyPrompts) button.setAttribute("aria-pressed", String(button === prompt));
-  for (const panel of clickyPanels) panel.toggleAttribute("data-pointed", panel === selectedPanel);
-  clickyResponse.textContent = clickyAnswers[choice];
-  positionClickyMarker(true);
-});
-
-addEventListener("resize", () => positionClickyMarker(), { passive: true });
-clickyPrefersStill.addEventListener("change", () => positionClickyMarker());
-clickyDialog.addEventListener("close", () => {
-  markerFlight?.cancel();
-  selectedPanel = undefined;
-  clickyMarker.hidden = true;
-  for (const button of clickyPrompts) button.setAttribute("aria-pressed", "false");
-  for (const panel of clickyPanels) panel.removeAttribute("data-pointed");
-  clickyResponse.textContent = "Choose a sample prompt to get started.";
-  clickyLauncher?.focus({ preventScroll: true });
+  const resize = new ResizeObserver(() => {
+    if (!markerFlight || markerFlight.playState !== "running") positionClickyMarker();
+  });
+  resize.observe(clickyStage);
+  clickyPrefersStill.addEventListener("change", () => positionClickyMarker(), { signal });
+  signal.addEventListener("abort", () => {
+    resize.disconnect();
+    markerFlight?.cancel();
+    markerFlight = undefined;
+    selectedPanel = undefined;
+    clickyMarker.hidden = true;
+    for (const button of clickyPrompts) button.setAttribute("aria-pressed", "false");
+    for (const panel of clickyPanels) panel.removeAttribute("data-pointed");
+    clickyResponse.textContent = "Choose a sample prompt to get started.";
+  }, { once: true });
 });

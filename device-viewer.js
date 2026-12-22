@@ -55,7 +55,7 @@ function hitKey(point) {
   return Object.keys(keyLocations).slice(5).find((key) => Math.abs(point.x - keyLocations[key][0]) < .049);
 }
 
-export async function setupDeviceViewer(dialog) {
+export async function setupDeviceViewer(dialog, signal) {
   const stage = dialog.querySelector(".device-stage");
   const canvas = stage.querySelector("canvas");
   const marker = stage.querySelector(".device-marker");
@@ -84,15 +84,19 @@ export async function setupDeviceViewer(dialog) {
   dialog.addEventListener("click", (event) => {
     const button = event.target.closest("[data-device-key]");
     if (button) press(button.dataset.deviceKey);
-  });
+  }, { signal });
   mute.addEventListener("click", () => {
     mute.setAttribute("aria-pressed", String(mute.getAttribute("aria-pressed") !== "true"));
-  });
+  }, { signal });
 
   reset.disabled = true;
   status.textContent = "Loading 3D model…";
   try {
     const model = await createFlipperScene(canvas);
+    if (signal.aborted) {
+      model.dispose();
+      return;
+    }
     const { camera, meshes, scene } = model;
     renderer = model.renderer;
 
@@ -153,7 +157,7 @@ export async function setupDeviceViewer(dialog) {
       if (event.button !== 0 || drag) return;
       drag = { id: event.pointerId, startX: event.clientX, startY: event.clientY, x: event.clientX, y: event.clientY, moved: false };
       canvas.setPointerCapture(event.pointerId);
-    });
+    }, { signal });
     canvas.addEventListener("pointermove", (event) => {
       if (drag?.id !== event.pointerId) return;
       if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
@@ -162,28 +166,28 @@ export async function setupDeviceViewer(dialog) {
       rotate((event.clientX - drag.x) * .009, (event.clientY - drag.y) * .009);
       drag.x = event.clientX;
       drag.y = event.clientY;
-    });
+    }, { signal });
     canvas.addEventListener("pointerup", (event) => {
       if (drag?.id !== event.pointerId) return;
       if (!drag.moved) clickModel(event);
       drag = null;
       canvas.classList.remove("is-dragging");
-    });
+    }, { signal });
     canvas.addEventListener("lostpointercapture", () => {
       drag = null;
       canvas.classList.remove("is-dragging");
-    });
+    }, { signal });
     canvas.addEventListener("keydown", (event) => {
       const directions = { ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.14], ArrowDown: [0, .14] };
       if (!directions[event.key]) return;
       event.preventDefault();
       rotate(...directions[event.key]);
-    });
+    }, { signal });
     reset.addEventListener("click", () => {
       yaw = .15;
       pitch = .19;
       redraw();
-    });
+    }, { signal });
 
     const resize = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -198,7 +202,15 @@ export async function setupDeviceViewer(dialog) {
       stage.removeAttribute("data-ready");
       status.textContent = "The 3D view stopped. The button sounds are still available.";
       reset.disabled = true;
-    });
+    }, { signal });
+    signal.addEventListener("abort", () => {
+      resize.disconnect();
+      model.dispose();
+      if (frame !== null) cancelAnimationFrame(frame);
+      clearTimeout(markerTimer);
+      marker.hidden = true;
+      stage.removeAttribute("data-ready");
+    }, { once: true });
 
     reset.disabled = false;
     stage.setAttribute("data-ready", "");

@@ -1,21 +1,12 @@
 const deviceDialog = document.querySelector("#device-viewer");
-let deviceSetup;
-let deviceTrigger;
 
-document.addEventListener("click", (event) => {
-  const trigger = event.target.closest("[data-device-open]");
-  if (!trigger || deviceDialog.open) return;
-
-  deviceTrigger = trigger;
-  deviceDialog.showModal();
-  deviceSetup ||= import("./device-viewer.js")
-    .then(({ setupDeviceViewer }) => setupDeviceViewer(deviceDialog))
-    .catch(() => {
-      deviceDialog.querySelector(".device-status").textContent = "The interactive model couldn’t load.";
-      deviceSetup = null;
-    });
-});
-
-deviceDialog.addEventListener("close", () => {
-  deviceTrigger?.focus({ preventScroll: true });
+mountDialog(deviceDialog, "[data-device-open]", async (_trigger, signal) => {
+  const status = deviceDialog.querySelector(".device-status");
+  status.textContent = "Loading 3D model…";
+  try {
+    const { setupDeviceViewer } = await import("./device-viewer.js");
+    if (!signal.aborted) await setupDeviceViewer(deviceDialog, signal);
+  } catch {
+    if (!signal.aborted) status.textContent = "The interactive model couldn’t load.";
+  }
 });

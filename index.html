@@ -16,6 +16,7 @@
   <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
   <script src="assets/vendor/lenis.min.js" defer></script>
   <script src="navigation.js" defer></script>
+  <script src="dialogs.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="device-launcher.js" defer></script>
   <script src="clicky-demo.js" defer></script>
@@ -155,7 +156,7 @@
       </div>
     </section>
   </main>
-  <dialog class="device-viewer clicky-dialog" id="clicky-demo" aria-labelledby="clicky-demo-title" aria-describedby="clicky-demo-help">
+  <dialog aria-modal="true" class="device-viewer clicky-dialog" id="clicky-demo" aria-labelledby="clicky-demo-title" aria-describedby="clicky-demo-help">
     <div class="device-header">
       <div>
         <h2 id="clicky-demo-title">Try OpenClicky</h2>
@@ -189,7 +190,7 @@
     </div>
     <p class="clicky-response" role="status">Choose a sample prompt to get started.</p>
   </dialog>
-  <dialog class="device-viewer" id="device-viewer" aria-labelledby="device-title" aria-describedby="device-help">
+  <dialog aria-modal="true" class="device-viewer" id="device-viewer" aria-labelledby="device-title" aria-describedby="device-help">
     <div class="device-header">
       <div>
         <h2 id="device-title">Flipper One</h2>
