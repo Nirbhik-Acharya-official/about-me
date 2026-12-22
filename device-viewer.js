@@ -15,15 +15,10 @@ const keyLocations = {
   "key-5": [.231, -.170, .18],
 };
 
-function makeClickPlayer() {
-  let audio;
+function makeClickPlayer(audio) {
   let sound;
 
-  return async () => {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!Audio) return;
-    audio ||= new Audio();
-    if (audio.state === "suspended") await audio.resume();
+  return () => {
     if (!sound) {
       const length = Math.ceil(audio.sampleRate * .045);
       sound = audio.createBuffer(1, length, audio.sampleRate);
@@ -62,7 +57,47 @@ export async function setupDeviceViewer(dialog, signal) {
   const reset = dialog.querySelector("[data-device-reset]");
   const mute = dialog.querySelector("[data-device-mute]");
   const status = dialog.querySelector(".device-status");
-  const playClick = makeClickPlayer();
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  let audio;
+  let playClick;
+  let muted = true;
+
+  function paintMute() {
+    mute.setAttribute("aria-pressed", String(muted || audio?.state !== "running"));
+  }
+
+  paintMute();
+  mute.disabled = !Audio;
+  mute.addEventListener("click", async () => {
+    if (!muted) {
+      muted = true;
+      paintMute();
+      return;
+    }
+
+    mute.disabled = true;
+    try {
+      if (!audio) {
+        audio = new Audio();
+        playClick = makeClickPlayer(audio);
+        audio.addEventListener("statechange", paintMute, { signal });
+      }
+      await audio.resume();
+      if (!signal.aborted) muted = audio.state !== "running";
+    } catch {
+      status.textContent = "Sound couldn’t start on this device.";
+    } finally {
+      if (!signal.aborted) {
+        mute.disabled = false;
+        paintMute();
+      }
+    }
+  }, { signal });
+  signal.addEventListener("abort", () => {
+    muted = true;
+    paintMute();
+    audio?.close().catch(() => {});
+  }, { once: true });
   let selectedKey;
   let markerTimer;
   let redraw = () => {};
@@ -72,7 +107,7 @@ export async function setupDeviceViewer(dialog, signal) {
     selectedKey = key;
     const button = dialog.querySelector(`[data-device-key="${key}"]`);
     status.textContent = `${button.getAttribute("aria-label") || button.textContent} clicked`;
-    if (mute.getAttribute("aria-pressed") === "false") playClick().catch(() => {});
+    if (!muted && audio?.state === "running") playClick();
     clearTimeout(markerTimer);
     redraw();
     markerTimer = setTimeout(() => {
@@ -85,10 +120,6 @@ export async function setupDeviceViewer(dialog, signal) {
     const button = event.target.closest("[data-device-key]");
     if (button) press(button.dataset.deviceKey);
   }, { signal });
-  mute.addEventListener("click", () => {
-    mute.setAttribute("aria-pressed", String(mute.getAttribute("aria-pressed") !== "true"));
-  }, { signal });
-
   reset.disabled = true;
   status.textContent = "Loading 3D model…";
   try {
