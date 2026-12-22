@@ -75,6 +75,7 @@
       window.gsap.ticker.remove(tick);
       lenis.destroy();
       lenis = undefined;
+      anchorMoving = false;
     }
     if (preference.matches || !window.Lenis || !window.gsap || !window.ScrollTrigger) return;
     lenis = new Lenis({
@@ -124,7 +125,11 @@
   sizes.observe(document.querySelector("main"));
   const dialogState = new MutationObserver(updateLock);
   document.querySelectorAll("dialog").forEach((dialog) => dialogState.observe(dialog, { attributeFilter: ["open"] }));
-  preference.addEventListener("change", () => { setupScroll(); updateLock(); }, { signal });
+  preference.addEventListener("change", () => {
+    setupScroll();
+    updateLock();
+    measure();
+  }, { signal });
   addEventListener("scroll", requestPaint, { passive: true, signal });
   window.ScrollTrigger?.addEventListener("refresh", measure);
   addEventListener("pagehide", (event) => {
