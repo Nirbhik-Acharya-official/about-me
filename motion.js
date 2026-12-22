@@ -126,3 +126,60 @@ if (hardwareCanvas && "WebGL2RenderingContext" in window) {
   motionPreference.addEventListener("change", applyHardwarePreference);
   applyHardwarePreference();
 }
+
+const glowPreference = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+const glowSurface = document.querySelector("main");
+const glowLayers = new WeakMap();
+let currentGlow;
+let glowFrame = null;
+
+function clearGlow() {
+  currentGlow?.layer.removeAttribute("data-visible");
+  currentGlow = undefined;
+  if (glowFrame !== null) cancelAnimationFrame(glowFrame);
+  glowFrame = null;
+}
+
+function renderGlow() {
+  glowFrame = null;
+  if (!currentGlow) return;
+
+  const glow = currentGlow;
+  const rect = glow.screen.getBoundingClientRect();
+  const targetX = glow.pointerX - rect.left;
+  const targetY = glow.pointerY - rect.top;
+  glow.x = (glow.x ?? targetX) + (targetX - (glow.x ?? targetX)) * .24;
+  glow.y = (glow.y ?? targetY) + (targetY - (glow.y ?? targetY)) * .24;
+  glow.layer.style.transform = `translate3d(${glow.x}px, ${glow.y}px, 0) translate(-50%, -50%)`;
+  glow.layer.setAttribute("data-visible", "");
+
+  if (Math.abs(glow.x - targetX) + Math.abs(glow.y - targetY) > .5) {
+    glowFrame = requestAnimationFrame(renderGlow);
+  }
+}
+
+glowSurface.addEventListener("pointermove", (event) => {
+  if (!glowPreference.matches || event.pointerType !== "mouse") return;
+  const screen = event.target.closest(".screen");
+  if (!screen) {
+    clearGlow();
+    return;
+  }
+  if (currentGlow?.screen !== screen) {
+    clearGlow();
+    let layer = glowLayers.get(screen);
+    if (!layer) {
+      layer = document.createElement("div");
+      layer.className = "motion-glow";
+      layer.setAttribute("aria-hidden", "true");
+      screen.append(layer);
+      glowLayers.set(screen, layer);
+    }
+    currentGlow = { screen, layer };
+  }
+  currentGlow.pointerX = event.clientX;
+  currentGlow.pointerY = event.clientY;
+  if (glowFrame === null) glowFrame = requestAnimationFrame(renderGlow);
+}, { passive: true });
+glowSurface.addEventListener("pointerleave", clearGlow);
+glowPreference.addEventListener("change", clearGlow);

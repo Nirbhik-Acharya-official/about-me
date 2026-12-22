@@ -71,6 +71,12 @@ function createChapter(repository) {
     visual.removeAttribute("aria-hidden");
     visual.setAttribute("role", "img");
     visual.setAttribute("aria-label", "OpenClicky expands from a compact bar into its macOS panel.");
+    const demo = document.createElement("button");
+    demo.type = "button";
+    demo.className = "button device-launch clicky-launch";
+    demo.dataset.clickyOpen = "";
+    demo.textContent = "Try OpenClicky";
+    chapter.querySelector(".screen-copy").append(demo);
   }
   if (art === "machine") {
     visual.removeAttribute("aria-hidden");

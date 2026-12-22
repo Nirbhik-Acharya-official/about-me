@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#151515">
+  <meta name="theme-color" content="#141128">
   <meta name="description" content="Nirbhik Acharya owns School Link, volunteers at Bhasa Academy, and shares software projects on GitHub.">
   <title>Nirbhik Acharya — About me</title>
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -14,6 +14,7 @@
   <script src="projects.js" defer></script>
   <script src="motion.js" defer></script>
   <script src="device-launcher.js" defer></script>
+  <script src="clicky-demo.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#about">Skip to content</a>
@@ -148,6 +149,40 @@
       </div>
     </section>
   </main>
+  <dialog class="device-viewer clicky-dialog" id="clicky-demo" aria-labelledby="clicky-demo-title" aria-describedby="clicky-demo-help">
+    <div class="device-header">
+      <div>
+        <h2 id="clicky-demo-title">Try OpenClicky</h2>
+        <p id="clicky-demo-help">Pick a prompt to see how OpenClicky can point to things on screen. This is a browser demo.</p>
+      </div>
+      <form method="dialog"><button class="device-button" autofocus>Close</button></form>
+    </div>
+    <div class="clicky-lab">
+      <div class="clicky-prompts" role="group" aria-label="Sample prompts">
+        <button type="button" data-clicky-target="overview" aria-pressed="false">What does it do?</button>
+        <button type="button" data-clicky-target="source" aria-pressed="false">Where’s the source?</button>
+        <button type="button" data-clicky-target="stats" aria-pressed="false">Show GitHub activity</button>
+      </div>
+      <div class="clicky-stage">
+        <div class="clicky-document">
+          <section class="clicky-target" data-clicky-panel="overview">
+            <h3>OpenClicky Custom</h3>
+            <p>A macOS assistant that can use screen context to point at interface elements.</p>
+          </section>
+          <section class="clicky-target" data-clicky-panel="source">
+            <h3>Source code</h3>
+            <a href="https://github.com/Nirbhik-Acharya-official/openclicky-custom">Open the GitHub repository <span aria-hidden="true">↗</span></a>
+          </section>
+          <section class="clicky-target" data-clicky-panel="stats">
+            <h3>GitHub activity</h3>
+            <p id="clicky-demo-stats">See stars and 14-day views in the project chapter.</p>
+          </section>
+        </div>
+        <span class="clicky-marker" aria-hidden="true" hidden></span>
+      </div>
+    </div>
+    <p class="clicky-response" role="status">Choose a sample prompt to get started.</p>
+  </dialog>
   <dialog class="device-viewer" id="device-viewer" aria-labelledby="device-title" aria-describedby="device-help">
     <div class="device-header">
       <div>
