@@ -17,7 +17,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--paper); color: var(--white); font: 1rem/1.5 var(--sans); }
 a { color: inherit; }
-a:focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
+:where(a, button, canvas):focus-visible { outline: 2px solid var(--orange); outline-offset: 4px; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { font: 800 1em/.94 var(--display); }
 .shell { width: min(82rem, calc(100% - clamp(2rem, 9vw, 9rem))); margin-inline: auto; }
@@ -41,7 +41,7 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   transform-origin: left;
 }
 nav a[aria-current="location"] { color: var(--orange); }
-[id] { scroll-margin-top: calc(var(--header-height) + .75rem); }
+:is([id], a, button) { scroll-margin-top: calc(var(--header-height) + .75rem); }
 .lenis.lenis-stopped { overflow: clip; }
 
 .chapter { position: relative; }
@@ -116,7 +116,7 @@ nav a[aria-current="location"] { color: var(--orange); }
   gap: 1rem 2rem;
   padding-block: clamp(3.75rem, 10vw, 9rem);
 }
-.volunteering > p { max-width: 33ch; color: var(--muted); font-size: clamp(1rem, calc(.8rem + .65vw), 1.375rem); }
+.volunteering-details { max-width: 33ch; color: var(--muted); font-size: clamp(1rem, calc(.8rem + .65vw), 1.375rem); }
 .work { padding-block: clamp(3.75rem, 10vw, 9rem); }
 .repos-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
 .volunteering h2, .repos-heading h2, .contact h2 { font-size: clamp(2.5rem, 7vw, 6rem); letter-spacing: -.065em; }
@@ -410,7 +410,4 @@ body:has(.device-viewer[open]) { overflow: hidden; }
 }
 @media (hover: hover) and (pointer: fine) {
   .clicky-prompts button:hover:not([aria-pressed="true"]) { background: #34302d; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .motion-glow { display: none; }
 }
