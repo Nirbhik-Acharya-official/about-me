@@ -104,7 +104,7 @@
           }
         }
         function stop() {
-          revealHardware?.scrollTrigger.kill();
+          revealHardware?.scrollTrigger?.kill();
           revealHardware?.kill();
           hardware?.dispose();
           hardware = undefined;
@@ -113,6 +113,18 @@
           poster.src = openPoster;
           if (!signal.aborted) refresh();
         }
+        // Reserve the pin before anchor navigation measures later sections.
+        section.setAttribute("data-scrubbing", "");
+        poster.src = poster.dataset.closedSrc;
+        revealHardware = gsap.to(playhead, {
+          value: 1, ease: "none", onUpdate: draw,
+          scrollTrigger: {
+            trigger: section, pin: screen,
+            start: () => "top " + document.querySelector(".site-header").offsetHeight,
+            end: () => "+=" + Math.round(innerHeight * .75),
+            scrub: time.scrub, invalidateOnRefresh: true, onRefresh: draw,
+          },
+        });
         nearHardware = new IntersectionObserver(async ([entry]) => {
           if (!entry.isIntersecting) return;
           nearHardware.disconnect();
@@ -125,19 +137,7 @@
               return;
             }
             hardware = model;
-            context.add(() => {
-              section.setAttribute("data-scrubbing", "");
-              revealHardware = gsap.to(playhead, {
-                value: 1, ease: "none", onUpdate: draw,
-                scrollTrigger: {
-                  trigger: section, pin: screen, start: () => "top " + document.querySelector(".site-header").offsetHeight,
-                  end: () => "+=" + Math.round(innerHeight * .75),
-                  scrub: time.scrub, invalidateOnRefresh: true, onRefresh: draw,
-                },
-              });
-              draw();
-              refresh();
-            });
+            draw();
           } catch {
             stop();
           }
