@@ -209,9 +209,9 @@ nav a, .socials a { display: inline-flex; align-items: center; gap: .35rem; min-
   width: min(84vw, 104svh);
   aspect-ratio: 1;
 }
-.machine-media img, .machine-film { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.machine-film { visibility: hidden; }
-.machine-film[data-ready] { visibility: visible; }
+.machine-media img, .machine-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.machine-canvas { visibility: hidden; }
+.machine-canvas[data-ready] { visibility: visible; }
 .repo-machine:not([data-scrubbing]) { min-height: auto; }
 .machine-progress {
   position: absolute;
@@ -308,6 +308,7 @@ body:has(.device-viewer[open]) { overflow: hidden; }
   .machine-media { inset: -5svh auto auto 50%; width: min(140vw, 66svh); transform: translateX(-50%); }
   .repo-machine .repo-screen::after { background: linear-gradient(to top, #171717 0 30%, transparent 58%); }
   .machine-credit { margin-inline-start: 0; }
+  .device-launch { margin-left: 0; margin-right: .75rem; }
   .clicky-capture { inset: 27% 1rem auto; width: auto; }
   .device-keys { flex-basis: 100%; }
 }
@@ -350,7 +351,7 @@ body:has(.device-viewer[open]) { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .machine-film { display: none; }
+  .machine-canvas { display: none; }
 }
 
 @keyframes terminal-drift {

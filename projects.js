@@ -75,7 +75,7 @@ function createChapter(repository) {
   if (art === "machine") {
     visual.removeAttribute("aria-hidden");
     visual.setAttribute("role", "img");
-    visual.setAttribute("aria-label", "Flipper One rotates to reveal the rear expansion bay as the back plate and antenna rail lift away.");
+    visual.setAttribute("aria-label", "Flipper One rotates, opens to reveal its rear expansion bay, then reassembles.");
     const credit = document.createElement("a");
     credit.className = "machine-credit";
     credit.href = "https://github.com/flipperdevices/flipperone-mechanics/tree/8d90ad86b3ed2e83e5cf20c538233c9a09dadb8f/CURRENT/B.1";

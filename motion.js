@@ -62,77 +62,67 @@ if (!nativeTimeline && Element.prototype.getAnimations) {
   applyMotionPreference();
 }
 
-const hardwareFilm = document.querySelector("[data-film-src]");
+const hardwareCanvas = document.querySelector(".machine-canvas");
 
-if (hardwareFilm) {
-  const chapter = hardwareFilm.closest(".chapter");
-  const screen = hardwareFilm.closest(".screen");
+if (hardwareCanvas && "WebGL2RenderingContext" in window) {
+  const chapter = hardwareCanvas.closest(".chapter");
+  const screen = hardwareCanvas.closest(".screen");
   const progressLine = screen.querySelector(".machine-progress i");
   const poster = screen.querySelector(".machine-media img");
   const openPoster = poster.getAttribute("src");
-  const sources = [
-    ['video/mp4; codecs="avc1.64001f"', hardwareFilm.dataset.filmSrc],
-    ['video/webm; codecs="vp9"', hardwareFilm.dataset.webmSrc],
-  ].filter(([type]) => hardwareFilm.canPlayType(type));
-  const observeVisibility = "IntersectionObserver" in window;
-  let enabled = false;
-  let nearby = false;
   let frame = null;
+  let renderModel;
+  let loading = false;
+  let failed = false;
 
-  function syncFilm() {
+  function renderHardware() {
     frame = null;
-    if (!enabled) return;
+    if (failed || motionPreference.matches || document.querySelector("#device-viewer").open) return;
 
     const bounds = chapter.getBoundingClientRect();
     if (bounds.bottom < -innerHeight / 2 || bounds.top > innerHeight * 1.5) return;
-
-    if (!hardwareFilm.hasAttribute("src")) {
-      hardwareFilm.preload = "auto";
-      hardwareFilm.src = sources.shift()[1];
+    if (!renderModel) {
+      if (loading) return;
+      loading = true;
+      import("./flipper-reveal.js")
+        .then(({ prepareFlipperReveal }) => prepareFlipperReveal(hardwareCanvas))
+        .then((render) => {
+          renderModel = render;
+          requestHardwareFrame();
+        })
+        .catch(useOpenStill);
       return;
     }
-    if (!Number.isFinite(hardwareFilm.duration) || hardwareFilm.seeking) return;
 
     const travel = Math.max(1, bounds.height - screen.offsetHeight);
     const progress = Math.max(0, Math.min(1, -bounds.top / travel));
+    if (renderModel(progress)) hardwareCanvas.setAttribute("data-ready", "");
     progressLine.style.transform = `scaleX(${progress})`;
-    const targetTime = progress * (hardwareFilm.duration - 1 / 30);
-    if (Math.abs(hardwareFilm.currentTime - targetTime) >= 1 / 60) {
-      hardwareFilm.currentTime = targetTime;
-    } else if (hardwareFilm.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-      hardwareFilm.setAttribute("data-ready", "");
+  }
+
+  function requestHardwareFrame() {
+    if (!failed && !motionPreference.matches && frame === null) {
+      frame = requestAnimationFrame(renderHardware);
     }
   }
 
-  function scheduleFilm() {
-    if (enabled && (!observeVisibility || nearby) && frame === null) {
-      frame = requestAnimationFrame(syncFilm);
-    }
-  }
-
-  function applyFilmPreference() {
-    enabled = !motionPreference.matches && (sources.length > 0 || hardwareFilm.hasAttribute("src"));
+  function applyHardwarePreference() {
+    const enabled = !failed && !motionPreference.matches;
     chapter.toggleAttribute("data-scrubbing", enabled);
     poster.src = enabled ? poster.dataset.closedSrc : openPoster;
-    scheduleFilm();
+    requestHardwareFrame();
   }
 
-  if (observeVisibility) {
-    new IntersectionObserver(([entry]) => {
-      nearby = entry.isIntersecting;
-      scheduleFilm();
-    }, { rootMargin: "50% 0px" }).observe(chapter);
+  function useOpenStill() {
+    failed = true;
+    hardwareCanvas.removeAttribute("data-ready");
+    applyHardwarePreference();
   }
-  for (const event of ["loadedmetadata", "loadeddata", "seeked"]) {
-    hardwareFilm.addEventListener(event, scheduleFilm);
-  }
-  hardwareFilm.addEventListener("error", () => {
-    hardwareFilm.removeAttribute("data-ready");
-    hardwareFilm.removeAttribute("src");
-    applyFilmPreference();
-  });
-  addEventListener("scroll", scheduleFilm, { passive: true });
-  addEventListener("resize", scheduleFilm);
-  motionPreference.addEventListener("change", applyFilmPreference);
-  applyFilmPreference();
+
+  hardwareCanvas.addEventListener("webglcontextlost", useOpenStill);
+  addEventListener("scroll", requestHardwareFrame, { passive: true });
+  addEventListener("resize", requestHardwareFrame);
+  document.querySelector("#device-viewer").addEventListener("close", requestHardwareFrame);
+  motionPreference.addEventListener("change", applyHardwarePreference);
+  applyHardwarePreference();
 }
