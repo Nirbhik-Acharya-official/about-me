@@ -21,6 +21,94 @@ const formatUpdate = new Intl.DateTimeFormat(document.documentElement.lang, {
   timeStyle: "short",
 });
 
+const activity = document.querySelector("#repository-activity");
+const activityStatus = activity.querySelector("[role='status']");
+const activityChart = activity.querySelector("ol");
+const cacheTtl = 15 * 60 * 1000;
+const staleTtl = 24 * 60 * 60 * 1000;
+const day = 24 * 60 * 60 * 1000;
+
+async function loadCached(key, fetchData, onState) {
+  const storageKey = `portfolio:github:v1:${key}`;
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(storageKey));
+  } catch {
+    // Storage can be disabled or cleared while the portfolio is open.
+  }
+
+  const age = Date.now() - saved?.at;
+  const hasCache = age >= 0 && age < staleTtl && Array.isArray(saved?.data);
+  if (hasCache) onState(saved.data, age < cacheTtl ? "cached" : "refreshing");
+  if (hasCache && age < cacheTtl) return;
+
+  try {
+    const data = await fetchData();
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ at: Date.now(), data }));
+    } catch {
+      // The response is still usable if storage is full.
+    }
+    onState(data, "live");
+  } catch {
+    onState(hasCache ? saved.data : null, hasCache ? "stale" : "error");
+  }
+}
+
+async function loadActivity() {
+  const response = await fetch(`https://api.github.com/users/${account}/events/public?per_page=100`, {
+    signal: AbortSignal.timeout(7000),
+  });
+  if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
+  const events = await response.json();
+  if (!Array.isArray(events)) throw new Error("Invalid GitHub events");
+  return events.map((event) => Date.parse(event.created_at)).filter(Number.isFinite);
+}
+
+function showActivity(timestamps, state) {
+  if (!timestamps) {
+    activityStatus.textContent = "GitHub activity is currently unavailable.";
+    return;
+  }
+
+  const today = Math.floor(Date.now() / day) * day;
+  const counts = Array(14).fill(0);
+  for (const timestamp of timestamps) {
+    const index = 13 - Math.floor((today - Math.floor(timestamp / day) * day) / day);
+    if (index >= 0 && index < counts.length) counts[index] += 1;
+  }
+
+  const date = new Intl.DateTimeFormat(document.documentElement.lang, {
+    month: "short", day: "numeric", timeZone: "UTC",
+  });
+  const peak = Math.max(1, ...counts);
+  activityChart.replaceChildren(...counts.map((count, index) => {
+    const label = `${date.format(today - (13 - index) * day)} · ${count} ${count === 1 ? "event" : "events"}`;
+    const item = document.createElement("li");
+    item.title = label;
+    const text = document.createElement("span");
+    text.className = "visually-hidden";
+    text.textContent = label;
+    const bar = document.createElement("span");
+    bar.className = "activity-bar";
+    bar.setAttribute("aria-hidden", "true");
+    bar.style.transform = `scaleY(${Math.max(.025, count / peak)})`;
+    item.append(text, bar);
+    return item;
+  }));
+  activity.querySelector(".activity-range").replaceChildren(
+    date.format(today - 13 * day), " – ", date.format(today), " (UTC)",
+  );
+  activityChart.hidden = false;
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const note = {
+    cached: " · Cached",
+    refreshing: " · Refreshing cached activity…",
+    stale: " · Cached data, refresh unavailable",
+  }[state] || "";
+  activityStatus.textContent = `${total} public ${total === 1 ? "event" : "events"} in the last 14 days${note}`;
+}
+
 async function loadRepositories() {
   const repositories = [];
   const pageSize = 100;
@@ -34,7 +122,9 @@ async function loadRepositories() {
     if (!response.ok) throw new Error(`GitHub returned ${response.status}`);
 
     const batch = await response.json();
-    repositories.push(...batch);
+    if (!Array.isArray(batch)) throw new Error("Invalid GitHub repositories");
+    repositories.push(...batch.map(({ name, description, language, stargazers_count }) =>
+      ({ name, description, language, stargazers_count })));
     if (batch.length < pageSize) return repositories;
   }
 }
@@ -161,23 +251,32 @@ function showRepositories(repositories, traffic) {
   repositoryList.classList.add("repos-enhanced");
 }
 
-showRepositories(knownProjects);
+let repositories = knownProjects;
+let snapshot;
+showRepositories(repositories);
+repositoryStatus.hidden = false;
+repositoryStatus.textContent = "Loading GitHub stars…";
 
-Promise.allSettled([loadRepositories(), loadViews()]).then(([projects, traffic]) => {
-  const repositories = projects.status === "fulfilled" ? projects.value : knownProjects;
-  const snapshot = traffic.status === "fulfilled" ? traffic.value : null;
+loadCached("repos", loadRepositories, (items, state) => {
+  repositories = items?.length ? items : knownProjects;
   showRepositories(repositories, snapshot);
+  repositoryStatus.hidden = state === "live" && Boolean(items?.length);
+  repositoryStatus.textContent = {
+    cached: "Showing cached GitHub stars.",
+    refreshing: "Refreshing cached GitHub stars…",
+    stale: "Showing cached GitHub stars. Refresh unavailable.",
+    error: "GitHub couldn’t load live stars. You can still explore the featured projects.",
+  }[state] || "No public repositories returned. Showing featured projects.";
+});
 
-  if (projects.status === "rejected" || !repositories.length) {
-    repositoryStatus.textContent = repositories.length
-      ? "GitHub couldn’t load live stars. You can still explore the featured projects."
-      : "No public repositories to show.";
-    repositoryStatus.hidden = false;
-  }
-  if (!repositories.length) return;
-
-  viewsStatus.textContent = snapshot
-    ? `GitHub views cover the last 14 days · Updated ${formatUpdate.format(snapshot.updated)}`
-    : "GitHub view counts are currently unavailable.";
+loadViews().then((traffic) => {
+  snapshot = traffic;
+  showRepositories(repositories, snapshot);
+  viewsStatus.textContent = `GitHub views cover the last 14 days · Updated ${formatUpdate.format(snapshot.updated)}`;
+}).catch(() => {
+  viewsStatus.textContent = "GitHub view counts are currently unavailable.";
+}).finally(() => {
   viewsStatus.hidden = false;
 });
+
+loadCached("activity", loadActivity, showActivity);

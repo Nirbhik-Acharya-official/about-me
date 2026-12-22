@@ -121,6 +121,14 @@ nav a[aria-current="location"] { color: var(--orange); }
 .repos-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .75rem; }
 .volunteering h2, .repos-heading h2, .contact h2 { font-size: clamp(2.5rem, 7vw, 6rem); letter-spacing: -.065em; }
 .repos-context, .repos-status { color: var(--muted); font-size: .9375rem; margin-bottom: 1.25rem; }
+.activity { margin: 1.5rem 0 2.5rem; padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--line); }
+.activity h3 { font-size: clamp(1.15rem, 2vw, 1.5rem); }
+.activity-source, .activity-status, .activity-range { color: var(--muted); font-size: .875rem; margin-top: .5rem; }
+.activity-chart { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: clamp(.125rem, .8vw, .625rem); height: 4.75rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.activity-chart[hidden] { display: none; }
+.activity-chart li { position: relative; background: #252525; }
+.activity-bar { position: absolute; inset: 0; background: var(--orange); transform-origin: bottom; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .repos { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .repo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .35rem 1rem; padding-block: 1.5rem; border-bottom: 1px solid var(--line); text-decoration: none; }
 .repo h3 { grid-column: 1; font-size: clamp(1.125rem, 2.4vw, 1.6rem); overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: #888; text-underline-offset: .22em; }

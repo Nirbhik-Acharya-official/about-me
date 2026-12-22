@@ -83,6 +83,15 @@
       <p class="repos-context" data-reveal>Public repositories, most recently updated first.</p>
       <p class="repos-status" id="repository-views-status" hidden></p>
       <p class="repos-status" id="repository-status" role="status" hidden></p>
+      <figure class="activity" id="repository-activity" data-reveal aria-labelledby="activity-title">
+        <figcaption>
+          <h3 id="activity-title">Recent GitHub activity</h3>
+          <p class="activity-source">Public events from the latest 100 results returned by GitHub.</p>
+        </figcaption>
+        <p class="activity-status" role="status">Loading public activity…</p>
+        <ol class="activity-chart" aria-label="Daily public events" hidden></ol>
+        <p class="activity-range"></p>
+      </figure>
       <ul class="repos" data-reveal id="repository-list">
         <li data-repository="about-me">
           <a class="repo" href="https://github.com/Nirbhik-Acharya-official/about-me">
