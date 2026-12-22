@@ -62,6 +62,7 @@ export async function setupDeviceViewer(dialog, signal) {
   const reset = dialog.querySelector("[data-device-reset]");
   const mute = dialog.querySelector("[data-device-mute]");
   const status = dialog.querySelector(".device-status");
+  const keys = [...dialog.querySelectorAll("[data-device-key]")];
   const Audio = window.AudioContext || window.webkitAudioContext;
   let audio;
   let playClick;
@@ -134,8 +135,12 @@ export async function setupDeviceViewer(dialog, signal) {
     clearTimeout(markerTimer);
     marker.hidden = true;
     pressedButton?.removeAttribute("data-pressed");
+    keys.forEach((key) => { key.disabled = true; });
+    mute.disabled = true;
+    reset.disabled = true;
   }, { once: true });
 
+  keys.forEach((key) => { key.disabled = false; });
   reset.disabled = true;
   status.textContent = "Loading 3D model…";
   try {
@@ -295,6 +300,14 @@ export async function setupDeviceViewer(dialog, signal) {
       redraw();
     });
     resize.observe(stage);
+
+    // Let a swipe orbit in either direction when the dialog has room.
+    // On shorter screens the browser keeps vertical pan for dialog content.
+    const layout = new ResizeObserver(() => {
+      stage.toggleAttribute("data-orbit", dialog.scrollHeight <= dialog.clientHeight + 1);
+    });
+    layout.observe(dialog);
+    layout.observe(dialog.querySelector(".device-actions"));
     canvas.addEventListener("webglcontextlost", () => {
       stage.removeAttribute("data-ready");
       status.textContent = "The 3D view stopped. The button sounds are still available.";
@@ -302,6 +315,8 @@ export async function setupDeviceViewer(dialog, signal) {
     }, { signal });
     signal.addEventListener("abort", () => {
       resize.disconnect();
+      layout.disconnect();
+      stage.removeAttribute("data-orbit");
       stopMotion();
       endDrag();
       model.dispose();

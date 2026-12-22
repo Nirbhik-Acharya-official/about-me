@@ -276,11 +276,13 @@ body:has(.device-viewer[open]) { overflow: hidden; }
 .device-stage img { object-fit: contain; }
 .device-stage canvas { visibility: hidden; touch-action: pan-y pinch-zoom; cursor: grab; }
 .device-stage canvas:focus-visible { outline-offset: -3px; }
+.device-stage[data-orbit] canvas { touch-action: pinch-zoom; }
 .device-stage canvas.is-dragging { cursor: grabbing; }
 .device-stage[data-ready] img { visibility: hidden; }
 .device-stage[data-ready] canvas { visibility: visible; }
 .device-marker { position: absolute; inset: 0 auto auto 0; width: 1.6rem; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid var(--orange); border-radius: 50%; pointer-events: none; }
 .device-button { min-width: 2.75rem; min-height: 2.75rem; padding: .45rem .7rem; border: 1px solid #777; background: #252525; color: white; font: 600 .875rem var(--sans); cursor: pointer; }
+.device-keys .device-button { min-width: 46px; min-height: 46px; }
 .device-button:active, .device-button[data-pressed], .device-button[aria-pressed="true"] { background: var(--orange); color: var(--ink-dark); }
 .device-button:disabled { opacity: .45; cursor: default; }
 .device-status { flex-basis: 100%; min-height: 1.5em; }
@@ -338,6 +340,7 @@ body:has(.device-viewer[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.button, .device-button) { transition: transform 145ms var(--ease-out); }
   :is(.button, .device-button):active, .device-button[data-pressed] { transform: scale(.97); }
+  .repo-machine[data-scrubbing] .repo-screen { min-height: calc(100svh - var(--header-height)); }
   .repo-machine[data-scrubbing] .machine-progress { display: flex; }
 }
 
