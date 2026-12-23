@@ -108,6 +108,7 @@
 
   function releaseAnchor() {
     anchorTarget = null;
+    if (anchorMoving) lenis?.reset();
     anchorMoving = false;
   }
 

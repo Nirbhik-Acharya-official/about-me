@@ -18,6 +18,8 @@
     let hardware;
     let nearHardware;
     let hardwareTimer;
+    let hardwareSection;
+    let stopHardware;
 
     function refresh() {
       cancelAnimationFrame(refreshFrame);
@@ -68,6 +70,7 @@
     }
 
     function observeChapters() {
+      if (hardwareSection && !hardwareSection.isConnected) stopHardware();
       const sections = new Set([...document.querySelectorAll("main .chapter, main .work, main .volunteering")]);
       for (const [section, triggers] of watched) {
         if (sections.has(section)) continue;
@@ -91,29 +94,38 @@
       const canvas = document.querySelector(".machine-canvas");
       if (canvas && "WebGL2RenderingContext" in window) {
         const section = canvas.closest(".chapter");
+        hardwareSection = section;
         const screen = canvas.closest(".screen");
         const poster = section.querySelector(".machine-media img");
         const openPoster = poster.src;
         const line = gsap.quickSetter(section.querySelector(".machine-progress i"), "scaleX");
         const playhead = { value: 0 };
         const modal = document.querySelector("#device-viewer");
+        let stopped = false;
 
         function draw() {
+          if (stopped) return;
+          line(playhead.value);
           if (!modal.open && hardware?.render(playhead.value)) {
             canvas.setAttribute("data-ready", "");
-            line(playhead.value);
           }
         }
         function stop() {
+          if (stopped) return;
+          stopped = true;
+          clearTimeout(hardwareTimer);
+          nearHardware?.disconnect();
           revealHardware?.scrollTrigger?.kill();
           revealHardware?.kill();
           hardware?.dispose();
           hardware = undefined;
+          line(0);
           canvas.removeAttribute("data-ready");
           section.removeAttribute("data-scrubbing");
           poster.src = openPoster;
           if (!signal.aborted) refresh();
         }
+        stopHardware = stop;
         // Reserve the pin before anchor navigation measures later sections.
         section.setAttribute("data-scrubbing", "");
         poster.src = poster.dataset.closedSrc;
@@ -130,9 +142,9 @@
           nearHardware.disconnect();
           try {
             const { prepareFlipperReveal } = await import("./flipper-reveal.js");
-            if (signal.aborted) return;
+            if (signal.aborted || stopped) return;
             const model = await prepareFlipperReveal(canvas);
-            if (signal.aborted || !section.isConnected) {
+            if (signal.aborted || stopped || !section.isConnected) {
               model.dispose();
               return;
             }
@@ -157,12 +169,13 @@
       if (event.target instanceof HTMLImageElement) refresh();
     }, { capture: true, signal });
     addEventListener("resize", refresh, { passive: true, signal });
+    const headerSize = new ResizeObserver(refresh);
+    headerSize.observe(document.querySelector(".site-header"));
 
     return () => {
       listeners.abort();
       changes.disconnect();
-      nearHardware?.disconnect();
-      clearTimeout(hardwareTimer);
+      headerSize.disconnect();
       cancelAnimationFrame(refreshFrame);
     };
   });
